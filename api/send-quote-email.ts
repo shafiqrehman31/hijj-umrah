@@ -132,9 +132,11 @@ export default async function handler(
   if (smtpHost && smtpUser && smtpPass) {
     try {
       const portNum = Number(getEnvVar('SMTP_PORT') || 465);
-      const secureFlag = getEnvVar('SMTP_SECURE');
+      const secureFlag = getEnvVar('SMTP_SECURE')?.toLowerCase();
       const secure =
-        secureFlag !== undefined ? secureFlag.toLowerCase() === 'true' : portNum === 465;
+        secureFlag !== undefined
+          ? ['true', '1', 'yes', 'ssl'].includes(secureFlag)
+          : portNum === 465;
 
       const transporter = nodemailer.createTransport({
         host: smtpHost,

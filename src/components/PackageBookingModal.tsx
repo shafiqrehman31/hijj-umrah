@@ -16,12 +16,17 @@ interface PackageBookingModalProps {
   pkg: TravelPackage | null;
   onClose: () => void;
   onBookingCreated: (booking: BookingRecord) => void;
+  onReservationSubmitted?: (
+    result: QuoteSubmissionResult,
+    recipientEmail: string
+  ) => void;
 }
 
 export const PackageBookingModal: React.FC<PackageBookingModalProps> = ({
   pkg,
   onClose,
   onBookingCreated,
+  onReservationSubmitted,
 }) => {
   const { currentUser, createBooking, submitQuote } = useFirebase();
 
@@ -118,7 +123,11 @@ export const PackageBookingModal: React.FC<PackageBookingModalProps> = ({
             notes: notes.trim() || undefined,
           },
         });
-        setReservationResult(res);
+        if (onReservationSubmitted) {
+          onReservationSubmitted(res, customerEmail.trim());
+        } else {
+          setReservationResult(res);
+        }
       }
     } catch (err) {
       setErrorMsg(
@@ -136,7 +145,7 @@ export const PackageBookingModal: React.FC<PackageBookingModalProps> = ({
         <div className="sticky top-0 z-10 bg-white border-b border-stone-200 px-6 py-4 flex items-center justify-between gap-4">
           <div>
             <p className="text-xs font-medium text-[#9A7414]">
-              ATOL Protected Package · Real-Time Allocation
+              Financially Protected Package · Real-Time Allocation
             </p>
             <h2 className="font-display text-2xl font-semibold text-slate-900">
               {pkg.title}

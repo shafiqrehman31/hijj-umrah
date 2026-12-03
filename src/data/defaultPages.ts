@@ -47,7 +47,7 @@ export const DEFAULT_CMS_PAGES: CmsPage[] = [
     intro:
       'Founded in London with regional advisory desks serving Birmingham, Manchester, Glasgow, and Liverpool, Hidayah Travels was established to bring complete clarity, spiritual focus, and financial protection to UK pilgrimage travel.',
     highlights: [
-      'ATOL 11842 & IATA Accredited UK Tour Operator',
+      'IATA Accredited & Saudi Nusuk Partner UK Tour Operator',
       'Direct hotel contracts in Clock Tower, Jabal Omar & Madinah Markazia',
       'English-speaking scholars and 24/7 on-ground coordinators in Saudi Arabia',
       'Live package slot tracking and real-time visa document portal',
@@ -294,7 +294,7 @@ export const DEFAULT_CMS_PAGES: CmsPage[] = [
       'Early-bird 2027 price lock guarantee',
       'Spread balance over 6 to 12 monthly 0% installments',
       'Priority selection of Kaaba-view suites & school holiday dates',
-      'ATOL 11842 financially protected from day one',
+      'Financially protected bookings from day one',
     ],
     sections: [
       {
@@ -419,7 +419,7 @@ export const DEFAULT_CMS_PAGES: CmsPage[] = [
       'Wherever you live in the United Kingdom, Hidayah Travels connects your nearest international airport directly to Makkah and Madinah.',
     highlights: [
       '8 UK departure airports covered',
-      'Uniform ATOL 11842 protection on every booking',
+      'Uniform financial protection on every booking',
       'Transparent GBP pricing with no hidden fees',
     ],
     sections: [
@@ -704,7 +704,7 @@ export const DEFAULT_CMS_PAGES: CmsPage[] = [
     group: 'services',
     eyebrow: 'Financial & Physical Safeguarding',
     title: 'Safety & Security',
-    subtitle: 'ATOL 11842 financial protection, verified hotel contracts, and 24/7 KSA ground support.',
+    subtitle: 'Comprehensive financial protection, verified hotel contracts, and 24/7 KSA ground support.',
     heroImage: MADINAH_NABAWI,
     intro:
       'Your trust is our sacred responsibility. Every booking is backed by UK Civil Aviation Authority financial protection and vetted Saudi transport partners.',
@@ -827,14 +827,14 @@ export const DEFAULT_CMS_PAGES: CmsPage[] = [
     group: 'legal',
     eyebrow: 'Civil Aviation Authority UK',
     title: 'ATOL Financial Protection',
-    subtitle: 'Your flight-inclusive pilgrimage packages are financially protected under ATOL Licence 11842.',
+    subtitle: 'Your flight-inclusive pilgrimage packages are safeguarded with UK financial protection.',
     heroImage: MADINAH_NABAWI,
     intro:
       'Many of the flights and flight-inclusive holidays on this website are financially protected by the ATOL scheme. Ask us to confirm what protection applies to your booking.',
     highlights: [
-      'Official CAA ATOL Licence: 11842',
+      'UK Civil Aviation Authority Financial Protection',
       'Protection against insolvency of travel suppliers or airlines',
-      'Official ATOL Certificate issued on every qualifying deposit',
+      'Official financial protection documentation issued on qualifying deposits',
     ],
     sections: [
       {

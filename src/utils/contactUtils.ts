@@ -106,3 +106,52 @@ export function replaceContactDetailsDeep<T>(
 
   return walk(value) as T;
 }
+
+/**
+ * Strips any legacy "ATOL 11842" / "11842" placeholder references from strings
+ * and CMS payloads (including pre-seeded Firestore documents).
+ */
+export function sanitizeLegacyAtolText(text: string): string {
+  if (!text || !text.includes('11842')) return text;
+  return text
+    .replace(/\s*ATOL\s+Protected\s+11842\.?/gi, '')
+    .replace(/Official\s+CAA\s+ATOL\s+Licence:\s*11842/gi, 'UK Civil Aviation Authority Financial Protection')
+    .replace(/under\s+ATOL\s+Licence\s+11842/gi, 'with UK financial protection')
+    .replace(/\(\s*ATOL\s*11842\s*\)/gi, '')
+    .replace(/ATOL\s*11842\s*&\s*/gi, '')
+    .replace(/Uniform\s+ATOL\s*11842\s+protection/gi, 'Uniform financial protection')
+    .replace(/ATOL\s*11842\s+financially\s+protected/gi, 'Financially protected')
+    .replace(/ATOL\s*11842\s+financial\s+protection/gi, 'Comprehensive financial protection')
+    .replace(/\bATOL\s*11842\b/gi, '')
+    .replace(/\b11842\b/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/\s+\./g, '.')
+    .trim();
+}
+
+export function sanitizeLegacyAtolDeep<T>(value: T): T {
+  const walk = (node: unknown, keyName?: string): unknown => {
+    if (typeof node === 'string') {
+      if (node.startsWith('data:image/') || node.startsWith('/src/assets/')) {
+        return node;
+      }
+      if (keyName === 'atolNumber' && node.includes('11842')) {
+        return '';
+      }
+      return sanitizeLegacyAtolText(node);
+    }
+    if (Array.isArray(node)) {
+      return node.map((item) => walk(item));
+    }
+    if (node && typeof node === 'object') {
+      const out: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(node as Record<string, unknown>)) {
+        out[k] = walk(v, k);
+      }
+      return out;
+    }
+    return node;
+  };
+  return walk(value) as T;
+}
+

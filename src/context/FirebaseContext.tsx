@@ -36,7 +36,11 @@ import {
   DEFAULT_SITE_CONTENT,
 } from '../data/defaultSiteData';
 import { replaceBrandAndDomainDeep } from '../utils/brandReplacer';
-import { formatWhatsAppDigits, replaceContactDetailsDeep } from '../utils/contactUtils';
+import {
+  formatWhatsAppDigits,
+  replaceContactDetailsDeep,
+  sanitizeLegacyAtolDeep,
+} from '../utils/contactUtils';
 import {
   AdminNotification,
   AdminSettings,
@@ -72,6 +76,15 @@ export interface QuoteSubmissionResult {
   quoteId: string;
   emailSubject: string;
   emailBody: string;
+  emailDelivered: boolean;
+  fullName: string;
+  phone: string;
+  departureDate: string;
+  departureAirport: string;
+  adults: number;
+  children: number;
+  infants: number;
+  packageTitle?: string;
 }
 
 export interface CreateBookingInput {
@@ -168,7 +181,7 @@ interface FirebaseContextValue {
 
 const FirebaseContext = createContext<FirebaseContextValue | null>(null);
 
-const CMS_CACHE_KEY = 'hidayah_cms_cache_v1';
+const CMS_CACHE_KEY = 'hidayah_cms_cache_v2';
 const PKGS_CACHE_KEY = 'hidayah_pkgs_cache_v1';
 const NAV_CACHE_KEY = 'hidayah_nav_cache_v1';
 
@@ -211,25 +224,27 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       ? initialPkgsCache.data
       : DEFAULT_PACKAGES
   );
-  const [siteContent, setSiteContent] = useState<SiteCmsData>({
-    ...DEFAULT_SITE_CONTENT,
-    ...initialCmsCache.data,
-    contact: {
-      ...DEFAULT_SITE_CONTENT.contact,
-      ...(initialCmsCache.data?.contact || {}),
-    },
-    branding: {
-      ...DEFAULT_SITE_CONTENT.branding,
-      ...(initialCmsCache.data?.branding || {}),
-      socialLinks: {
-        ...DEFAULT_SITE_CONTENT.branding.socialLinks,
-        ...(initialCmsCache.data?.branding?.socialLinks || {}),
+  const [siteContent, setSiteContent] = useState<SiteCmsData>(() =>
+    sanitizeLegacyAtolDeep({
+      ...DEFAULT_SITE_CONTENT,
+      ...initialCmsCache.data,
+      contact: {
+        ...DEFAULT_SITE_CONTENT.contact,
+        ...(initialCmsCache.data?.contact || {}),
       },
-    },
-    pages: initialCmsCache.data?.pages?.items?.length
-      ? initialCmsCache.data.pages
-      : DEFAULT_SITE_CONTENT.pages,
-  });
+      branding: {
+        ...DEFAULT_SITE_CONTENT.branding,
+        ...(initialCmsCache.data?.branding || {}),
+        socialLinks: {
+          ...DEFAULT_SITE_CONTENT.branding.socialLinks,
+          ...(initialCmsCache.data?.branding?.socialLinks || {}),
+        },
+      },
+      pages: initialCmsCache.data?.pages?.items?.length
+        ? initialCmsCache.data.pages
+        : DEFAULT_SITE_CONTENT.pages,
+    })
+  );
   const [navigation, setNavigation] = useState<NavigationConfig>(initialNavCache.data);
 
   const [userBookings, setUserBookings] = useState<BookingRecord[]>([]);
@@ -321,8 +336,9 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
                 }
               }
             });
-            writeLocalCache(CMS_CACHE_KEY, next);
-            return next;
+            const cleanedNext = sanitizeLegacyAtolDeep(next);
+            writeLocalCache(CMS_CACHE_KEY, cleanedNext);
+            return cleanedNext;
           });
         }
         setCmsReady(true);
@@ -527,6 +543,8 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     const activeBrand = siteContent.contact.brandName || 'Hidayah Travels';
     const activeDomain = siteContent.contact.domainName || 'hidayahtravels.co.uk';
+    const activeAtol = (siteContent.contact.atolNumber || '').trim();
+    const atolSuffix = activeAtol && !activeAtol.includes('11842') ? ` (${activeAtol})` : '';
     const pkgInfo = input.packageReservation;
     const emailSubject = pkgInfo
       ? `Your ${activeBrand} Reservation Inquiry: ${pkgInfo.packageTitle}`
@@ -535,8 +553,8 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       `Assalamu Alaikum ${input.fullName},`,
       '',
       pkgInfo
-        ? `JazakAllahu Khayran for reserving "${pkgInfo.packageTitle}" with ${activeBrand} (${siteContent.contact.atolNumber}).`
-        : `JazakAllahu Khayran for requesting a tailored pilgrimage quote with ${activeBrand} (${siteContent.contact.atolNumber}).`,
+        ? `JazakAllahu Khayran for reserving "${pkgInfo.packageTitle}" with ${activeBrand}${atolSuffix}.`
+        : `JazakAllahu Khayran for requesting a tailored pilgrimage quote with ${activeBrand}${atolSuffix}.`,
       '',
       'Summary of Your Inquiry:',
       ...(pkgInfo
@@ -607,7 +625,46 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       handleFirestoreError(err, OperationType.WRITE, `quotes/${quoteId}`);
     }
 
-    return { quoteId, emailSubject, emailBody };
+    let emailDelivered = false;
+    try {
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(() => controller.abort(), 3500);
+      const emailRes = await fetch('/api/send-quote-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          to: input.email.trim(),
+          recipientName: input.fullName.trim(),
+          subject: emailSubject,
+          text: emailBody,
+          brandName: activeBrand,
+          replyTo: siteContent.contact.email,
+        }),
+      });
+      window.clearTimeout(timeoutId);
+      if (emailRes.ok) {
+        const data = (await emailRes.json()) as { delivered?: boolean };
+        emailDelivered = Boolean(data.delivered);
+      }
+    } catch {
+      // Non-blocking fallback when email provider endpoint is unavailable
+    }
+
+    return {
+      quoteId,
+      emailSubject,
+      emailBody,
+      emailDelivered,
+      fullName: input.fullName.trim(),
+      phone: input.phone.trim(),
+      departureDate: input.departureDate,
+      departureAirport: input.departureAirport,
+      adults: Number(input.adults),
+      children: Number(input.children),
+      infants: Number(input.infants),
+      packageTitle: pkgInfo?.packageTitle,
+    };
   };
 
   const createBooking = async (input: CreateBookingInput): Promise<BookingRecord> => {
@@ -1075,7 +1132,7 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       whatsappNumber: formatWhatsAppDigits(nextContact.whatsappNumber),
       email: nextContact.email.trim(),
       officeAddress: nextContact.officeAddress.trim(),
-      atolNumber: nextContact.atolNumber.trim() || prevContact.atolNumber,
+      atolNumber: nextContact.atolNumber.trim(),
       aboutTagline: nextContact.aboutTagline.trim(),
       copyrightText: nextContact.copyrightText.trim(),
     };

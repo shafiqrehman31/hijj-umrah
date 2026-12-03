@@ -33,7 +33,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 
   const [departureDate, setDepartureDate] = useState(defaultDate);
   const [departureAirport, setDepartureAirport] = useState(UK_AIRPORTS[0]);
-  const [adults, setAdults] = useState(2);
+  const [adults, setAdults] = useState(1);
   const [childrenCount, setChildrenCount] = useState(0);
   const [infants, setInfants] = useState(0);
   const [email, setEmail] = useState(currentUser?.email || '');

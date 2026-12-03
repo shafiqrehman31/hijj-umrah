@@ -46,7 +46,11 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="max-w-7xl mx-auto px-6 h-10 flex items-center justify-between text-xs">
           <div className="flex items-center gap-4">
             <span className="text-stone-300 tracking-wide">
-              {siteContent.contact.atolNumber} Protected · UK Hajj &amp; Umrah Specialists
+              {siteContent.contact.atolNumber &&
+              !siteContent.contact.atolNumber.includes('11842')
+                ? `${siteContent.contact.atolNumber} Protected · `
+                : 'Financially Protected · '}
+              UK Hajj &amp; Umrah Specialists
             </span>
             <SocialIcons links={siteContent.branding.socialLinks} variant="dark" />
           </div>

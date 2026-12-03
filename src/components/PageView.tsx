@@ -367,7 +367,11 @@ export const PageView: React.FC<PageViewProps> = ({
             <div className="bg-[#0B3B2E] text-white rounded-2xl p-6 space-y-5">
               <div className="flex items-center gap-2 text-xs font-semibold text-[#E5C158] uppercase tracking-wider">
                 <ShieldCheck className="w-4 h-4" />
-                <span>{contact.atolNumber} Protected</span>
+                <span>
+                  {contact.atolNumber && !contact.atolNumber.includes('11842')
+                    ? `${contact.atolNumber} Protected`
+                    : 'UK Protected Pilgrimage Desk'}
+                </span>
               </div>
               <h3 className="font-display text-2xl font-semibold text-white">
                 Speak With a UK Specialist

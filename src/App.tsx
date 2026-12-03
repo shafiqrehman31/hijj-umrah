@@ -10,10 +10,17 @@ import { PackageBookingModal } from './components/PackageBookingModal';
 import { PackageSections } from './components/PackageSections';
 import { PageView } from './components/PageView';
 import { PartnersStepsTestimonialsFaq } from './components/PartnersStepsTestimonialsFaq';
+import { ThankYouPage, ThankYouPageData } from './components/ThankYouPage';
 import { TrustSection } from './components/TrustSection';
 import { UserDashboardModal } from './components/UserDashboardModal';
-import { FirebaseProvider, useFirebase } from './context/FirebaseContext';
+import {
+  FirebaseProvider,
+  QuoteSubmissionResult,
+  useFirebase,
+} from './context/FirebaseContext';
 import { TravelPackage } from './types';
+
+const THANK_YOU_STORAGE_KEY = 'hidayah_last_thankyou_v1';
 
 const MainAppShell: React.FC = () => {
   const { siteContent, adminRouteSlug, cmsReady } = useFirebase();
@@ -23,6 +30,9 @@ const MainAppShell: React.FC = () => {
     if (clean.toLowerCase() === slug.toLowerCase()) {
       return { mode: 'admin' as const, pageSlug: '' };
     }
+    if (clean.toLowerCase() === 'thank-you') {
+      return { mode: 'thank-you' as const, pageSlug: '' };
+    }
     if (clean.toLowerCase().startsWith('page/')) {
       return { mode: 'page' as const, pageSlug: clean.slice(5) };
     }
@@ -30,9 +40,18 @@ const MainAppShell: React.FC = () => {
   };
 
   const [routeState, setRouteState] = useState<{
-    mode: 'home' | 'page' | 'admin';
+    mode: 'home' | 'page' | 'admin' | 'thank-you';
     pageSlug: string;
   }>(() => parseHash(window.location.hash, 'admin'));
+
+  const [thankYouData, setThankYouData] = useState<ThankYouPageData | null>(() => {
+    try {
+      const raw = sessionStorage.getItem(THANK_YOU_STORAGE_KEY);
+      return raw ? (JSON.parse(raw) as ThankYouPageData) : null;
+    } catch {
+      return null;
+    }
+  });
 
   const [selectedPkg, setSelectedPkg] = useState<TravelPackage | null>(null);
   const [dashboardOpen, setDashboardOpen] = useState(false);
@@ -48,7 +67,7 @@ const MainAppShell: React.FC = () => {
       }
       const next = parseHash(window.location.hash, adminRouteSlug);
       setRouteState(next);
-      if (next.mode === 'page') {
+      if (next.mode === 'page' || next.mode === 'thank-you') {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     };
@@ -76,6 +95,28 @@ const MainAppShell: React.FC = () => {
     link.href = fav;
   }, [siteContent.branding?.faviconUrl, siteContent.contact.brandName]);
 
+  // Notify Google Tag Manager dataLayer on SPA route changes
+  useEffect(() => {
+    const win = window as unknown as {
+      dataLayer?: Array<Record<string, unknown>>;
+    };
+    win.dataLayer = win.dataLayer || [];
+    const pagePath =
+      routeState.mode === 'page'
+        ? `/#page/${routeState.pageSlug}`
+        : routeState.mode === 'thank-you'
+          ? '/#thank-you'
+          : routeState.mode === 'admin'
+            ? `/#${adminRouteSlug}`
+            : '/';
+    win.dataLayer.push({
+      event: 'page_view',
+      page_path: pagePath,
+      page_title: document.title,
+      page_location: window.location.href,
+    });
+  }, [routeState.mode, routeState.pageSlug, adminRouteSlug]);
+
   const scrollToElement = (id: string) => {
     setTimeout(() => {
       const el = document.getElementById(id);
@@ -88,6 +129,20 @@ const MainAppShell: React.FC = () => {
   const openPage = (slug: string) => {
     window.location.hash = `#page/${slug}`;
     setRouteState({ mode: 'page', pageSlug: slug });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const openThankYou = (result: QuoteSubmissionResult, recipientEmail: string) => {
+    const nextData: ThankYouPageData = { result, recipientEmail };
+    setThankYouData(nextData);
+    try {
+      sessionStorage.setItem(THANK_YOU_STORAGE_KEY, JSON.stringify(nextData));
+    } catch {
+      // Ignore storage quota restrictions
+    }
+    setSelectedPkg(null);
+    window.location.hash = '#thank-you';
+    setRouteState({ mode: 'thank-you', pageSlug: '' });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -185,23 +240,25 @@ const MainAppShell: React.FC = () => {
       />
 
       <main className="flex-1">
-        {activeCmsPage ? (
+        {routeState.mode === 'thank-you' ? (
+          <ThankYouPage
+            data={thankYouData}
+            onBackHome={() => goHome()}
+            onExplorePackages={() => openPage('umrah-packages')}
+          />
+        ) : activeCmsPage ? (
           <PageView
             page={activeCmsPage}
             onBackHome={() => goHome()}
             onSelectPackage={(pkg) => setSelectedPkg(pkg)}
-            onQuoteSuccess={(result, recipientEmail) =>
-              setInfoModal({ type: 'quoteEmail', result, recipientEmail })
-            }
+            onQuoteSuccess={openThankYou}
           />
         ) : (
           <>
             {/* Section 1: Makkah Liquid Glass Hero + Quote Form */}
             <HeroSection
               onOpenBeatPrice={() => openPage('beat-my-price')}
-              onQuoteSuccess={(result, recipientEmail) =>
-                setInfoModal({ type: 'quoteEmail', result, recipientEmail })
-              }
+              onQuoteSuccess={openThankYou}
             />
 
             {/* Section 2: Your Trust, Our Priority */}
@@ -249,6 +306,7 @@ const MainAppShell: React.FC = () => {
           setSelectedPkg(null);
           setDashboardOpen(true);
         }}
+        onReservationSubmitted={openThankYou}
       />
 
       {/* Pilgrim Dashboard Modal (Accessible after booking or via #dashboard) */}

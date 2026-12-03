@@ -726,9 +726,9 @@ export const DEFAULT_SITE_CONTENT: SiteCmsData = {
     faqs: [
       {
         id: 'faq-1',
-        question: 'Are all Hidayah Travels Umrah and Hajj packages ATOL protected?',
+        question: 'Are all Hidayah Travels Umrah and Hajj packages financially protected?',
         answer:
-          'Yes. Every flight-inclusive package booked through Hidayah Travels UK is financially protected under our ATOL licence (ATOL 11842) issued by the UK Civil Aviation Authority, giving you complete protection from deposit to return.',
+          'Yes. Every flight-inclusive package booked through Hidayah Travels UK is backed by comprehensive financial protection for UK travellers, giving you complete peace of mind from deposit to return.',
       },
       {
         id: 'faq-2',
@@ -764,10 +764,10 @@ export const DEFAULT_SITE_CONTENT: SiteCmsData = {
     whatsappNumber: '442079460821',
     email: 'info@hidayahtravels.co.uk',
     officeAddress: '142 Whitechapel Road, London E1 1JE, United Kingdom',
-    atolNumber: 'ATOL 11842',
+    atolNumber: '',
     aboutTagline:
-      'ATOL-protected UK Hajj & Umrah specialists serving British families with transparent pricing, verified Haram hotels, and dedicated 24/7 spiritual & travel care.',
-    copyrightText: '© 2026 Hidayah Travels Ltd (UK). All Rights Reserved. ATOL Protected 11842.',
+      'Trusted UK Hajj & Umrah specialists serving British families with transparent pricing, verified Haram hotels, and dedicated 24/7 spiritual & travel care.',
+    copyrightText: '© 2026 Hidayah Travels Ltd (UK). All Rights Reserved.',
   },
   branding: {
     logoUrl: '',

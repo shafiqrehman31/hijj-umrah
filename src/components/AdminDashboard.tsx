@@ -1335,7 +1335,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       subtitle: 'Subtitle describing this page.',
                       heroImage: IMG_HERO_MAKKAH,
                       intro: 'Introductory content for your custom page...',
-                      highlights: ['ATOL 11842 Protected', '24/7 UK Support'],
+                      highlights: ['UK Financial Protection', '24/7 UK Support'],
                       sections: [
                         {
                           heading: 'Section One',
@@ -2636,16 +2636,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <div>
                 <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 mb-1.5">
                   <ShieldCheck className="w-3.5 h-3.5 text-[#9A7414]" />
-                  <span>ATOL Licence Number</span>
+                  <span>Financial Protection / Licence Number (Optional)</span>
                 </label>
                 <input
                   type="text"
-                  required
                   value={contactDraft.atolNumber}
                   onChange={(e) =>
                     setContactDraft({ ...contactDraft, atolNumber: e.target.value })
                   }
-                  placeholder="ATOL 11842"
+                  placeholder="Optional (e.g. ATOL XXXXX)"
                   className="w-full px-3.5 py-2.5 rounded-lg border border-stone-300 text-sm focus:outline-none focus:border-[#0B3B2E]"
                 />
               </div>

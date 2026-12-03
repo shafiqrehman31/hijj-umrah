@@ -63,7 +63,7 @@ const TrustBoxLogo: React.FC<{ box: TrustBox; atolNumber: string }> = ({
             </span>
           </div>
           <p className="font-mono-num text-[11px] font-semibold text-slate-500">
-            CAA {atolNumber}
+            {atolNumber && !atolNumber.includes('11842') ? `CAA ${atolNumber}` : 'UK Financial Protection'}
           </p>
         </div>
       </div>

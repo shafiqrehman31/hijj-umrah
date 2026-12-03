@@ -57,34 +57,42 @@ export const InfoModal: React.FC<InfoModalProps> = ({
         </div>
 
         <div className="p-6 md:p-8">
-          {/* ATOL Verification Modal */}
-          {state.type === 'atol' && (
-            <div className="space-y-4">
-              <div className="flex items-center gap-3">
-                <ShieldCheck className="w-10 h-10 text-[#0B3B2E]" />
-                <div>
-                  <h3 className="font-display text-2xl font-semibold text-slate-900">
-                    {siteContent.contact.atolNumber} Verified Protection
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    Civil Aviation Authority (UK) Air Travel Organiser&rsquo;s Licence
-                  </p>
+          {/* Financial Protection Verification Modal */}
+          {state.type === 'atol' && (() => {
+            const activeAtol =
+              siteContent.contact.atolNumber &&
+              !siteContent.contact.atolNumber.includes('11842')
+                ? siteContent.contact.atolNumber.trim()
+                : '';
+            return (
+              <div className="space-y-4">
+                <div className="flex items-center gap-3">
+                  <ShieldCheck className="w-10 h-10 text-[#0B3B2E]" />
+                  <div>
+                    <h3 className="font-display text-2xl font-semibold text-slate-900">
+                      {activeAtol
+                        ? `${activeAtol} Verified Protection`
+                        : 'UK Financial Protection Verified'}
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Civil Aviation Authority &amp; UK Package Travel Safeguards
+                    </p>
+                  </div>
+                </div>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  All flight-inclusive Hajj &amp; Umrah packages booked with{' '}
+                  <strong>{siteContent.contact.brandName}</strong> include full
+                  UK financial protection and confirmed hotel &amp; flight
+                  documentation upon deposit payment.
+                </p>
+                <div className="bg-[#FAFAF8] border border-stone-200 rounded-xl p-4 text-xs space-y-1.5 font-mono-num text-slate-700">
+                  <p>Agency: {siteContent.contact.brandName} Ltd (United Kingdom)</p>
+                  {activeAtol && <p>Licence Number: {activeAtol}</p>}
+                  <p>Status: Active &amp; Verified</p>
                 </div>
               </div>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                All flight-inclusive Hajj &amp; Umrah packages booked with{' '}
-                <strong>{siteContent.contact.brandName}</strong> are financially protected
-                by the ATOL scheme. Upon payment of your deposit, you automatically
-                receive an official ATOL Certificate listing your flights, hotels, and
-                protected party members.
-              </p>
-              <div className="bg-[#FAFAF8] border border-stone-200 rounded-xl p-4 text-xs space-y-1.5 font-mono-num text-slate-700">
-                <p>Licence Holder: {siteContent.contact.brandName} Ltd (United Kingdom)</p>
-                <p>Licence Number: {siteContent.contact.atolNumber}</p>
-                <p>Status: Active &amp; In Good Standing</p>
-              </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* Guide / Service / About Article Modal */}
           {state.type === 'article' && (

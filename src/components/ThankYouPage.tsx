@@ -161,18 +161,25 @@ export const ThankYouPage: React.FC<ThankYouPageProps> = ({
               <h2 className="text-base md:text-lg font-semibold text-slate-900">
                 {result.emailDelivered
                   ? 'Instant Email Notification Sent'
-                  : 'Instant Email Confirmation Generated'}
+                  : 'Instant Email Confirmation Prepared'}
               </h2>
               <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
                 {result.emailDelivered ? (
                   <>
-                    A confirmation email has been dispatched instantly to{' '}
-                    <strong className="text-slate-900">{recipientEmail}</strong>{' '}
-                    and our UK booking desk.
+                    A confirmation email from{' '}
+                    <strong className="text-slate-900">
+                      {result.senderEmail || 'info@hidayahtravels.co.uk'}
+                    </strong>{' '}
+                    has been sent instantly to{' '}
+                    <strong className="text-slate-900">{recipientEmail}</strong>.
                   </>
                 ) : (
                   <>
-                    Confirmation details prepared for{' '}
+                    Confirmation details from{' '}
+                    <strong className="text-slate-900">
+                      {result.senderEmail || 'info@hidayahtravels.co.uk'}
+                    </strong>{' '}
+                    prepared for{' '}
                     <strong className="text-slate-900">{recipientEmail}</strong>{' '}
                     and logged directly to our UK desk for immediate follow-up.
                   </>
@@ -307,6 +314,10 @@ export const ThankYouPage: React.FC<ThankYouPageProps> = ({
                 </span>
               </div>
               <div className="text-xs text-slate-600 space-y-1">
+                <p>
+                  <strong>From:</strong> {contact.brandName} &lt;
+                  {result.senderEmail || 'info@hidayahtravels.co.uk'}&gt;
+                </p>
                 <p>
                   <strong>To:</strong> {recipientEmail}
                 </p>

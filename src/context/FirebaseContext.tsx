@@ -77,6 +77,7 @@ export interface QuoteSubmissionResult {
   emailSubject: string;
   emailBody: string;
   emailDelivered: boolean;
+  senderEmail: string;
   fullName: string;
   phone: string;
   departureDate: string;
@@ -537,6 +538,40 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     await signOut(auth);
   };
 
+  const dispatchCustomerEmail = async (params: {
+    to: string;
+    recipientName: string;
+    subject: string;
+    text: string;
+    brandName: string;
+    replyTo: string;
+  }): Promise<{ delivered: boolean; from: string }> => {
+    try {
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(() => controller.abort(), 8000);
+      const emailRes = await fetch('/api/send-quote-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify(params),
+      });
+      window.clearTimeout(timeoutId);
+      if (emailRes.ok) {
+        const data = (await emailRes.json()) as {
+          delivered?: boolean;
+          from?: string;
+        };
+        return {
+          delivered: Boolean(data.delivered),
+          from: data.from || 'info@hidayahtravels.co.uk',
+        };
+      }
+    } catch {
+      // Non-blocking fallback when email provider endpoint is unavailable
+    }
+    return { delivered: false, from: 'info@hidayahtravels.co.uk' };
+  };
+
   const submitQuote = async (input: QuoteSubmissionInput): Promise<QuoteSubmissionResult> => {
     const quoteId = `quote-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     const notifId = `admn-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -625,37 +660,21 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       handleFirestoreError(err, OperationType.WRITE, `quotes/${quoteId}`);
     }
 
-    let emailDelivered = false;
-    try {
-      const controller = new AbortController();
-      const timeoutId = window.setTimeout(() => controller.abort(), 3500);
-      const emailRes = await fetch('/api/send-quote-email', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: controller.signal,
-        body: JSON.stringify({
-          to: input.email.trim(),
-          recipientName: input.fullName.trim(),
-          subject: emailSubject,
-          text: emailBody,
-          brandName: activeBrand,
-          replyTo: siteContent.contact.email,
-        }),
-      });
-      window.clearTimeout(timeoutId);
-      if (emailRes.ok) {
-        const data = (await emailRes.json()) as { delivered?: boolean };
-        emailDelivered = Boolean(data.delivered);
-      }
-    } catch {
-      // Non-blocking fallback when email provider endpoint is unavailable
-    }
+    const emailOutcome = await dispatchCustomerEmail({
+      to: input.email.trim(),
+      recipientName: input.fullName.trim(),
+      subject: emailSubject,
+      text: emailBody,
+      brandName: activeBrand,
+      replyTo: siteContent.contact.email || 'info@hidayahtravels.co.uk',
+    });
 
     return {
       quoteId,
       emailSubject,
       emailBody,
-      emailDelivered,
+      emailDelivered: emailOutcome.delivered,
+      senderEmail: emailOutcome.from,
       fullName: input.fullName.trim(),
       phone: input.phone.trim(),
       departureDate: input.departureDate,
@@ -673,7 +692,7 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
 
     const bookingId = `bk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    const bookingRef = `AQD-${Math.floor(100000 + Math.random() * 900000)}`;
+    const bookingRef = `HT-${Math.floor(100000 + Math.random() * 900000)}`;
     const payingTravellers = input.adults + input.children;
     const totalAmountGbp = Math.round(input.pkg.priceGbp * payingTravellers + input.infants * 195);
 
@@ -779,6 +798,41 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     } catch (err) {
       handleFirestoreError(err, OperationType.WRITE, `bookings/${bookingId}`);
     }
+
+    const activeBrand = siteContent.contact.brandName || 'Hidayah Travels';
+    const activeDomain = siteContent.contact.domainName || 'hidayahtravels.co.uk';
+    const bookingSubject = `Your ${activeBrand} Booking Confirmation (${bookingRef}) — ${input.pkg.title}`;
+    const bookingBody = [
+      `Assalamu Alaikum ${input.customerName.trim()},`,
+      '',
+      `JazakAllahu Khayran for booking "${input.pkg.title}" with ${activeBrand}.`,
+      '',
+      'Booking Summary:',
+      `• Booking Reference: ${bookingRef}`,
+      `• Package: ${input.pkg.title} (${input.pkg.nights} Nights)`,
+      `• Departure Date: ${input.departureDate}`,
+      `• Departure Airport: ${input.departureAirport}`,
+      `• Travellers: ${input.adults} Adult(s), ${input.children} Child(ren), ${input.infants} Infant(s)`,
+      `• Estimated Total: £${totalAmountGbp.toLocaleString()}`,
+      `• Contact Number: ${input.customerPhone.trim()}`,
+      ...(input.notes?.trim() ? [`• Special Requests: ${input.notes.trim()}`] : []),
+      '',
+      'Our UK pilgrim advisory desk will confirm your flight & hotel allocation shortly.',
+      `Need immediate assistance? Call ${siteContent.contact.phone} or reply to ${siteContent.contact.email}.`,
+      '',
+      'Warm regards,',
+      `${activeBrand} UK Pilgrim Advisory Desk`,
+      `${activeDomain} · ${siteContent.contact.officeAddress}`,
+    ].join('\n');
+
+    void dispatchCustomerEmail({
+      to: input.customerEmail.trim(),
+      recipientName: input.customerName.trim(),
+      subject: bookingSubject,
+      text: bookingBody,
+      brandName: activeBrand,
+      replyTo: siteContent.contact.email || 'info@hidayahtravels.co.uk',
+    });
 
     return { ...bookingDoc, id: bookingId };
   };

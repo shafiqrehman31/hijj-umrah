@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   Calendar,
@@ -36,6 +36,34 @@ export const ThankYouPage: React.FC<ThankYouPageProps> = ({
   const { siteContent } = useFirebase();
   const { contact } = siteContent;
   const [copied, setCopied] = useState(false);
+
+  // Fire Google Ads Lead Form conversion event only on the Thank You page (once per submission)
+  useEffect(() => {
+    const conversionId = data?.result.quoteId || 'direct-thank-you';
+    const firedKey = `hidayah_ads_conv_${conversionId}`;
+    try {
+      if (sessionStorage.getItem(firedKey)) return;
+      sessionStorage.setItem(firedKey, '1');
+    } catch {
+      // Proceed even if sessionStorage is unavailable
+    }
+
+    const win = window as unknown as {
+      dataLayer?: unknown[];
+      gtag?: (...args: unknown[]) => void;
+    };
+    win.dataLayer = win.dataLayer || [];
+    if (typeof win.gtag === 'function') {
+      win.gtag('event', 'conversion', {
+        send_to: 'AW-18607195092/J1zuCOGRssQdENSHzahF',
+      });
+    } else {
+      win.dataLayer.push({
+        event: 'conversion',
+        send_to: 'AW-18607195092/J1zuCOGRssQdENSHzahF',
+      });
+    }
+  }, [data?.result.quoteId]);
 
   const cleanPhone = contact.phone.replace(/\s+/g, '');
   const refCode = data?.result.quoteId

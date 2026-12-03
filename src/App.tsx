@@ -57,7 +57,7 @@ const MainAppShell: React.FC = () => {
   const [dashboardOpen, setDashboardOpen] = useState(false);
   const [infoModal, setInfoModal] = useState<InfoModalState>({ type: 'none' });
 
-  // Sync hash routing with configurable adminRouteSlug and #page/<slug>
+  // Sync hash routing with configurable adminRouteSlug, #thank-you, and #page/<slug>
   useEffect(() => {
     const handleHashChange = () => {
       const clean = window.location.hash.replace(/^#/, '');

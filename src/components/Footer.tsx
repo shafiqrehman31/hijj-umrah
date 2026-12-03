@@ -1,12 +1,15 @@
 import React from 'react';
 import {
   ArrowRight,
+  Building2,
   Clock,
   Mail,
   MapPin,
   MessageCircle,
   Phone,
+  Plane,
   ShieldCheck,
+  Star,
 } from 'lucide-react';
 import { useFirebase } from '../context/FirebaseContext';
 import { buildWhatsAppUrl, formatWhatsAppDigits } from '../utils/contactUtils';
@@ -24,6 +27,9 @@ export const Footer: React.FC<FooterProps> = ({ onAction }) => {
     contact.atolNumber && !contact.atolNumber.includes('11842')
       ? contact.atolNumber.trim()
       : '';
+  const footerAtolNumber = activeAtol
+    ? activeAtol.replace(/^ATOL\s*(Number\s*)?/i, '').trim()
+    : '12834';
   const cleanPhone = contact.phone.replace(/\s+/g, '');
   const waUrl = buildWhatsAppUrl(
     contact.whatsappNumber,
@@ -107,18 +113,35 @@ export const Footer: React.FC<FooterProps> = ({ onAction }) => {
               {contact.aboutTagline}
             </p>
 
-            <div className="bg-[#0B261D] border border-white/10 rounded-xl p-3.5 space-y-1.5">
-              <div className="flex items-center gap-2 text-xs text-[#E5C158] font-semibold">
-                <ShieldCheck className="w-4 h-4 shrink-0" />
-                <span>
-                  {activeAtol
-                    ? `${activeAtol} Financially Protected`
-                    : 'UK Registered & Financially Protected Bookings'}
+            {/* White Credential Card matching reference screenshot */}
+            <div className="bg-white text-slate-900 rounded-2xl p-4 shadow-md space-y-3 max-w-sm border border-stone-200/80">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-full bg-amber-100 text-[#B78916] flex items-center justify-center shrink-0">
+                  <Building2 className="w-4 h-4" />
+                </div>
+                <span className="text-sm font-bold text-slate-900 tracking-tight">
+                  Project of Aqdas Travel Ltd
                 </span>
               </div>
-              <p className="text-[11px] text-stone-400 leading-relaxed">
-                Licensed Ministry of Hajj &amp; Umrah Visa Partner · Flights from London Heathrow, Gatwick, Manchester &amp; Birmingham.
-              </p>
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-full bg-amber-100 text-[#B78916] flex items-center justify-center shrink-0">
+                  <Plane className="w-4 h-4" />
+                </div>
+                <span className="text-sm font-bold text-slate-900 font-mono-num tracking-tight">
+                  ATOL Number {footerAtolNumber}
+                </span>
+              </div>
+            </div>
+
+            {/* 5-Star Rating Pill matching screenshot */}
+            <div className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-white/[0.03] border border-white/15 text-xs">
+              <div className="flex items-center gap-0.5 text-[#E5C158]">
+                {[0, 1, 2, 3, 4].map((idx) => (
+                  <Star key={idx} className="w-3.5 h-3.5 fill-current" />
+                ))}
+              </div>
+              <span className="font-bold text-white font-mono-num">4.9/5</span>
+              <span className="text-stone-400">— 1,250+ Reviews</span>
             </div>
 
             <div className="pt-1">
@@ -522,7 +545,7 @@ export const Footer: React.FC<FooterProps> = ({ onAction }) => {
                       letterSpacing="0.8"
                       fontFamily="Plus Jakarta Sans, sans-serif"
                     >
-                      {activeAtol ? activeAtol.replace(/^ATOL\s*/i, '') : 'UK CAA'}
+                      {footerAtolNumber}
                     </text>
                     {/* Tilted Center Crescent Box */}
                     <g transform="rotate(-7 40 40)">
@@ -564,10 +587,10 @@ export const Footer: React.FC<FooterProps> = ({ onAction }) => {
                   </svg>
                   <div className="leading-tight">
                     <p className="text-[12px] sm:text-[13px] font-bold tracking-wide text-white uppercase">
-                      {activeAtol ? `${activeAtol} Protected` : 'ATOL & UK Protected'}
+                      ATOL {footerAtolNumber} Protected
                     </p>
                     <p className="text-[10px] font-medium text-[#E5C158] mt-0.5">
-                      Financial Booking Safeguard
+                      Project of Aqdas Travel Ltd
                     </p>
                     <p className="text-[9.5px] text-stone-300 mt-0.5 underline underline-offset-2">
                       View Protection Details

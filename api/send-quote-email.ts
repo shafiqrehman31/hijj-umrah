@@ -1,6 +1,10 @@
 import nodemailer from 'nodemailer';
 
 export const DEFAULT_SENDER_EMAIL = 'info@hidayahtravels.co.uk';
+export const DEFAULT_ADMIN_NOTIFY_EMAILS = [
+  'info@hidayahtravels.co.uk',
+  'nabeel@hidayahtravels.co.uk',
+];
 
 interface EmailRequestPayload {
   to?: unknown;
@@ -89,11 +93,21 @@ export default async function handler(
   const replyToAddress = isValidEmail(requestedReplyTo)
     ? requestedReplyTo
     : senderAddress;
-  const adminNotifyEmail = getEnvVar('ADMIN_NOTIFY_EMAIL');
+  const envNotifyRaw = getEnvVar('ADMIN_NOTIFY_EMAIL') || '';
+  const parsedEnvEmails = envNotifyRaw
+    .split(/[,;]+/)
+    .map((item) => sanitizeHeaderString(item, 160))
+    .filter((item) => isValidEmail(item));
+
+  const bccUniqueMap = new Map<string, string>();
+  for (const addr of [...DEFAULT_ADMIN_NOTIFY_EMAILS, ...parsedEnvEmails]) {
+    const lower = addr.toLowerCase();
+    if (lower !== to.toLowerCase() && !bccUniqueMap.has(lower)) {
+      bccUniqueMap.set(lower, addr);
+    }
+  }
   const bccList =
-    adminNotifyEmail && isValidEmail(adminNotifyEmail) && adminNotifyEmail !== to
-      ? [adminNotifyEmail]
-      : undefined;
+    bccUniqueMap.size > 0 ? Array.from(bccUniqueMap.values()) : undefined;
 
   const htmlParagraphs = escapeHtml(text)
     .split('\n')

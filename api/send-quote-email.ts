@@ -109,7 +109,7 @@ function buildProminentHtmlEmail(opts: {
   const referenceId = sanitizeHeaderString(s.referenceId, 80);
   const packageTitle = sanitizeHeaderString(s.packageTitle, 160);
   const notes = sanitizeHeaderString(s.notes, 400);
-  const agencyPhone = sanitizeHeaderString(s.agencyPhone, 40) || '+44 20 7946 0192';
+  const agencyPhone = '+44 203 642 3999';
   const agencyWhatsappDigits = sanitizeHeaderString(s.agencyWhatsapp, 24).replace(/\D/g, '');
   const agencyAddress =
     sanitizeHeaderString(s.agencyAddress, 200) || 'London, United Kingdom';
@@ -309,12 +309,12 @@ function buildProminentHtmlEmail(opts: {
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                 <tr>
                   <td align="center" style="padding:4px;">
-                    <a href="${escapeHtml(telHref)}" style="display:inline-block; background-color:#C59B27; color:#071913; text-decoration:none; font-size:13px; font-weight:800; padding:13px 22px; border-radius:8px;">
+                    <a href="${escapeHtml(telHref)}" style="display:inline-block; background-color:#C59B27; color:#071913; text-decoration:none; font-size:13px; font-weight:800; padding:13px 22px; border-radius:8px; white-space:nowrap; margin:4px;">
                       Call UK Desk: ${escapeHtml(agencyPhone)}
                     </a>
                     ${
                       agencyWhatsappDigits
-                        ? `&nbsp;&nbsp;<a href="${escapeHtml(waHref)}" style="display:inline-block; background-color:#0B3B2E; color:#FFFFFF; text-decoration:none; font-size:13px; font-weight:700; padding:13px 22px; border-radius:8px; border:1px solid #0B3B2E;">WhatsApp Our Team</a>`
+                        ? `<a href="${escapeHtml(waHref)}" style="display:inline-block; background-color:#0B3B2E; color:#FFFFFF; text-decoration:none; font-size:13px; font-weight:700; padding:13px 22px; border-radius:8px; border:1px solid #0B3B2E; white-space:nowrap; margin:4px;">WhatsApp Our Team</a>`
                         : ''
                     }
                   </td>

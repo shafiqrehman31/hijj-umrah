@@ -545,6 +545,25 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     text: string;
     brandName: string;
     replyTo: string;
+    summary?: {
+      referenceId: string;
+      customerName: string;
+      customerEmail: string;
+      phone: string;
+      departureDate: string;
+      departureAirport: string;
+      adults: number;
+      children: number;
+      infants: number;
+      packageTitle?: string;
+      nights?: number;
+      estimatedTotalGbp?: number;
+      notes?: string;
+      agencyPhone?: string;
+      agencyWhatsapp?: string;
+      agencyAddress?: string;
+      domainName?: string;
+    };
   }): Promise<{ delivered: boolean; from: string }> => {
     try {
       const controller = new AbortController();
@@ -584,14 +603,20 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const emailSubject = pkgInfo
       ? `Your ${activeBrand} Reservation Inquiry: ${pkgInfo.packageTitle}`
       : `Your ${activeBrand} UK Umrah & Hajj Quote Request (${input.departureAirport})`;
+    const cleanFullName = input.fullName.trim();
+    const cleanEmail = input.email.trim();
+    const cleanPhone = input.phone.trim();
     const emailBody = [
-      `Assalamu Alaikum ${input.fullName},`,
+      `Assalamu Alaikum ${cleanFullName},`,
       '',
       pkgInfo
         ? `JazakAllahu Khayran for reserving "${pkgInfo.packageTitle}" with ${activeBrand}${atolSuffix}.`
         : `JazakAllahu Khayran for requesting a tailored pilgrimage quote with ${activeBrand}${atolSuffix}.`,
       '',
       'Summary of Your Inquiry:',
+      `• Customer Name: ${cleanFullName}`,
+      `• Email Address: ${cleanEmail}`,
+      `• Contact Number: ${cleanPhone}`,
       ...(pkgInfo
         ? [
             `• Selected Package: ${pkgInfo.packageTitle} (${pkgInfo.nights} Nights)`,
@@ -601,7 +626,6 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       `• Departure Date: ${input.departureDate}`,
       `• Departure Airport: ${input.departureAirport}`,
       `• Travellers: ${input.adults} Adult(s), ${input.children} Child(ren), ${input.infants} Infant(s)`,
-      `• Contact Number: ${input.phone}`,
       ...(pkgInfo?.notes ? [`• Special Requests: ${pkgInfo.notes}`] : []),
       `• Reference ID: ${quoteId.toUpperCase()}`,
       '',
@@ -661,12 +685,35 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
 
     const emailOutcome = await dispatchCustomerEmail({
-      to: input.email.trim(),
-      recipientName: input.fullName.trim(),
+      to: cleanEmail,
+      recipientName: cleanFullName,
       subject: emailSubject,
       text: emailBody,
       brandName: activeBrand,
       replyTo: siteContent.contact.email || 'info@hidayahtravels.co.uk',
+      summary: {
+        referenceId: quoteId.toUpperCase(),
+        customerName: cleanFullName,
+        customerEmail: cleanEmail,
+        phone: cleanPhone,
+        departureDate: input.departureDate,
+        departureAirport: input.departureAirport,
+        adults: Number(input.adults),
+        children: Number(input.children),
+        infants: Number(input.infants),
+        ...(pkgInfo
+          ? {
+              packageTitle: pkgInfo.packageTitle,
+              nights: pkgInfo.nights,
+              estimatedTotalGbp: pkgInfo.totalAmountGbp,
+              notes: pkgInfo.notes,
+            }
+          : {}),
+        agencyPhone: siteContent.contact.phone,
+        agencyWhatsapp: formatWhatsAppDigits(siteContent.contact.whatsappNumber),
+        agencyAddress: siteContent.contact.officeAddress,
+        domainName: activeDomain,
+      },
     });
 
     return {
@@ -807,15 +854,17 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       '',
       `JazakAllahu Khayran for booking "${input.pkg.title}" with ${activeBrand}.`,
       '',
-      'Booking Summary:',
-      `• Booking Reference: ${bookingRef}`,
-      `• Package: ${input.pkg.title} (${input.pkg.nights} Nights)`,
+      'Summary of Your Inquiry:',
+      `• Customer Name: ${input.customerName.trim()}`,
+      `• Email Address: ${input.customerEmail.trim()}`,
+      `• Contact Number: ${input.customerPhone.trim()}`,
+      `• Selected Package: ${input.pkg.title} (${input.pkg.nights} Nights)`,
+      `• Estimated Total: £${totalAmountGbp.toLocaleString()}`,
       `• Departure Date: ${input.departureDate}`,
       `• Departure Airport: ${input.departureAirport}`,
       `• Travellers: ${input.adults} Adult(s), ${input.children} Child(ren), ${input.infants} Infant(s)`,
-      `• Estimated Total: £${totalAmountGbp.toLocaleString()}`,
-      `• Contact Number: ${input.customerPhone.trim()}`,
       ...(input.notes?.trim() ? [`• Special Requests: ${input.notes.trim()}`] : []),
+      `• Reference ID: ${bookingRef}`,
       '',
       'Our UK pilgrim advisory desk will confirm your flight & hotel allocation shortly.',
       `Need immediate assistance? Call ${siteContent.contact.phone} or reply to ${siteContent.contact.email}.`,
@@ -832,6 +881,25 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       text: bookingBody,
       brandName: activeBrand,
       replyTo: siteContent.contact.email || 'info@hidayahtravels.co.uk',
+      summary: {
+        referenceId: bookingRef,
+        customerName: input.customerName.trim(),
+        customerEmail: input.customerEmail.trim(),
+        phone: input.customerPhone.trim(),
+        departureDate: input.departureDate,
+        departureAirport: input.departureAirport,
+        adults: Number(input.adults),
+        children: Number(input.children),
+        infants: Number(input.infants),
+        packageTitle: input.pkg.title,
+        nights: input.pkg.nights,
+        estimatedTotalGbp: totalAmountGbp,
+        notes: input.notes?.trim() || undefined,
+        agencyPhone: siteContent.contact.phone,
+        agencyWhatsapp: formatWhatsAppDigits(siteContent.contact.whatsappNumber),
+        agencyAddress: siteContent.contact.officeAddress,
+        domainName: activeDomain,
+      },
     });
 
     return { ...bookingDoc, id: bookingId };

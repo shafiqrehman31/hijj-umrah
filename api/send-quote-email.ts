@@ -6,6 +6,26 @@ export const DEFAULT_ADMIN_NOTIFY_EMAILS = [
   'nabeel@hidayahtravels.co.uk',
 ];
 
+interface InquirySummaryInput {
+  referenceId?: unknown;
+  customerName?: unknown;
+  customerEmail?: unknown;
+  phone?: unknown;
+  departureDate?: unknown;
+  departureAirport?: unknown;
+  adults?: unknown;
+  children?: unknown;
+  infants?: unknown;
+  packageTitle?: unknown;
+  nights?: unknown;
+  estimatedTotalGbp?: unknown;
+  notes?: unknown;
+  agencyPhone?: unknown;
+  agencyWhatsapp?: unknown;
+  agencyAddress?: unknown;
+  domainName?: unknown;
+}
+
 interface EmailRequestPayload {
   to?: unknown;
   recipientName?: unknown;
@@ -13,6 +33,7 @@ interface EmailRequestPayload {
   text?: unknown;
   brandName?: unknown;
   replyTo?: unknown;
+  summary?: InquirySummaryInput;
 }
 
 export interface ApiRequestLike {
@@ -50,6 +71,280 @@ function extractAddress(fromHeader: string): string {
 
 function isValidEmail(email: string): boolean {
   return Boolean(email) && email.length <= 160 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+}
+
+function parseSummaryBulletsFromText(text: string): Array<{ label: string; value: string }> {
+  const rows: Array<{ label: string; value: string }> = [];
+  for (const line of text.split('\n')) {
+    const trimmed = line.trim();
+    if (trimmed.startsWith('•')) {
+      const clean = trimmed.replace(/^•\s*/, '');
+      const colonIdx = clean.indexOf(':');
+      if (colonIdx > 0) {
+        rows.push({
+          label: clean.slice(0, colonIdx).trim(),
+          value: clean.slice(colonIdx + 1).trim(),
+        });
+      }
+    }
+  }
+  return rows;
+}
+
+function buildProminentHtmlEmail(opts: {
+  brandName: string;
+  to: string;
+  recipientName: string;
+  replyToAddress: string;
+  text: string;
+  summary?: InquirySummaryInput;
+}): string {
+  const s = opts.summary || {};
+  const customerName =
+    sanitizeHeaderString(s.customerName, 120) || opts.recipientName || 'Valued Pilgrim';
+  const customerEmail = sanitizeHeaderString(s.customerEmail, 160) || opts.to;
+  const phone = sanitizeHeaderString(s.phone, 40);
+  const departureDate = sanitizeHeaderString(s.departureDate, 40);
+  const departureAirport = sanitizeHeaderString(s.departureAirport, 120);
+  const referenceId = sanitizeHeaderString(s.referenceId, 80);
+  const packageTitle = sanitizeHeaderString(s.packageTitle, 160);
+  const notes = sanitizeHeaderString(s.notes, 400);
+  const agencyPhone = sanitizeHeaderString(s.agencyPhone, 40) || '+44 20 7946 0192';
+  const agencyWhatsappDigits = sanitizeHeaderString(s.agencyWhatsapp, 24).replace(/\D/g, '');
+  const agencyAddress =
+    sanitizeHeaderString(s.agencyAddress, 200) || 'London, United Kingdom';
+  const domainName = sanitizeHeaderString(s.domainName, 100) || 'hidayahtravels.co.uk';
+
+  const adults = typeof s.adults === 'number' && Number.isFinite(s.adults) ? s.adults : null;
+  const children =
+    typeof s.children === 'number' && Number.isFinite(s.children) ? s.children : 0;
+  const infants = typeof s.infants === 'number' && Number.isFinite(s.infants) ? s.infants : 0;
+  const nights = typeof s.nights === 'number' && Number.isFinite(s.nights) ? s.nights : null;
+  const estimatedTotal =
+    typeof s.estimatedTotalGbp === 'number' && Number.isFinite(s.estimatedTotalGbp)
+      ? s.estimatedTotalGbp
+      : null;
+
+  const summaryRows: Array<{ label: string; value: string; highlight?: boolean }> = [];
+
+  if (opts.summary) {
+    summaryRows.push({ label: 'Customer Name', value: customerName, highlight: true });
+    summaryRows.push({ label: 'Email Address', value: customerEmail });
+    if (phone) summaryRows.push({ label: 'Contact Number', value: phone });
+    if (packageTitle) {
+      summaryRows.push({
+        label: 'Selected Package',
+        value: nights ? `${packageTitle} (${nights} Nights)` : packageTitle,
+      });
+    }
+    if (estimatedTotal !== null) {
+      summaryRows.push({
+        label: 'Estimated Total',
+        value: `£${estimatedTotal.toLocaleString()}`,
+        highlight: true,
+      });
+    }
+    if (departureDate) summaryRows.push({ label: 'Departure Date', value: departureDate });
+    if (departureAirport) summaryRows.push({ label: 'Departure Airport', value: departureAirport });
+    if (adults !== null) {
+      summaryRows.push({
+        label: 'Travellers',
+        value: `${adults} Adult(s), ${children} Child(ren), ${infants} Infant(s)`,
+      });
+    }
+    if (notes) summaryRows.push({ label: 'Special Requests', value: notes });
+    if (referenceId) summaryRows.push({ label: 'Reference ID', value: referenceId, highlight: true });
+  } else {
+    // Fallback parse from plain text + guarantee Customer Name & Email Address appear first
+    const parsed = parseSummaryBulletsFromText(opts.text);
+    const hasName = parsed.some((r) => r.label.toLowerCase().includes('customer name'));
+    const hasEmail = parsed.some((r) => r.label.toLowerCase().includes('email'));
+    if (!hasName) {
+      summaryRows.push({ label: 'Customer Name', value: customerName, highlight: true });
+    }
+    if (!hasEmail) {
+      summaryRows.push({ label: 'Email Address', value: customerEmail });
+    }
+    for (const r of parsed) {
+      summaryRows.push({
+        label: r.label,
+        value: r.value,
+        highlight: r.label.toLowerCase().includes('reference'),
+      });
+    }
+  }
+
+  const refBadge =
+    referenceId ||
+    summaryRows.find((r) => r.label.toLowerCase().includes('reference'))?.value ||
+    '';
+
+  const tableRowsHtml = summaryRows
+    .map((row, idx) => {
+      const rowBg = idx % 2 === 0 ? '#FFFFFF' : '#FAF8F3';
+      const valColor = row.highlight ? '#0B3B2E' : '#0F172A';
+      return `
+        <tr style="background-color:${rowBg};">
+          <td style="padding:12px 16px; border-bottom:1px solid #EAE6DC; width:38%; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:#64748B; vertical-align:top;">
+            ${escapeHtml(row.label)}
+          </td>
+          <td style="padding:12px 16px; border-bottom:1px solid #EAE6DC; font-size:14px; font-weight:700; color:${valColor}; vertical-align:top; word-break:break-word;">
+            ${escapeHtml(row.value)}
+          </td>
+        </tr>
+      `;
+    })
+    .join('');
+
+  const telHref = `tel:${agencyPhone.replace(/[^+\d]/g, '')}`;
+  const waHref = agencyWhatsappDigits
+    ? `https://wa.me/${agencyWhatsappDigits}`
+    : `mailto:${encodeURIComponent(opts.replyToAddress)}`;
+
+  return `
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHtml(opts.brandName)} — Inquiry Confirmation</title>
+</head>
+<body style="margin:0; padding:0; background-color:#F3F1EC; font-family:'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif; color:#0F172A;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#F3F1EC; padding:28px 14px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:640px; background-color:#FFFFFF; border:1px solid #E5E0D5; border-radius:16px; overflow:hidden; box-shadow:0 12px 32px rgba(11,59,46,0.10);">
+
+          <!-- Top Gold Ribbon -->
+          <tr>
+            <td style="height:5px; background-color:#C59B27; font-size:0; line-height:0;">&nbsp;</td>
+          </tr>
+
+          <!-- Prominent Deep Emerald Header -->
+          <tr>
+            <td style="background-color:#0B3B2E; padding:30px 30px 26px 30px; border-bottom:3px solid #C59B27;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  <td style="vertical-align:top;">
+                    <span style="display:inline-block; padding:5px 12px; border-radius:999px; background-color:#134D3C; border:1px solid #C59B27; color:#E5C158; font-size:11px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; margin-bottom:12px;">
+                      &#10003; Inquiry Confirmed &amp; Received
+                    </span>
+                    <h1 style="margin:0 0 6px 0; font-size:26px; line-height:1.2; font-weight:800; color:#FFFFFF; letter-spacing:-0.01em;">
+                      ${escapeHtml(opts.brandName)}
+                    </h1>
+                    <p style="margin:0; font-size:13px; color:#D6D3CD;">
+                      UK Hajj &amp; Umrah Pilgrimage Specialists &middot; Project of Aqdas Travel Ltd (ATOL 12834)
+                    </p>
+                  </td>
+                </tr>
+                ${
+                  refBadge
+                    ? `
+                <tr>
+                  <td style="padding-top:16px;">
+                    <div style="display:inline-block; background-color:#07271E; border:1px solid rgba(229,193,88,0.45); border-radius:8px; padding:8px 14px;">
+                      <span style="font-size:11px; text-transform:uppercase; letter-spacing:0.08em; color:#D6D3CD;">Reference ID:&nbsp;</span>
+                      <strong style="font-size:13px; color:#E5C158; font-family:monospace;">${escapeHtml(refBadge)}</strong>
+                    </div>
+                  </td>
+                </tr>
+                `
+                    : ''
+                }
+              </table>
+            </td>
+          </tr>
+
+          <!-- Greeting & Intro -->
+          <tr>
+            <td style="padding:28px 30px 18px 30px;">
+              <p style="margin:0 0 10px 0; font-size:18px; font-weight:700; color:#0B3B2E;">
+                Assalamu Alaikum ${escapeHtml(customerName)},
+              </p>
+              <p style="margin:0; font-size:14px; line-height:1.68; color:#334155;">
+                JazakAllahu Khayran for contacting <strong>${escapeHtml(opts.brandName)}</strong>. Our senior UK pilgrimage specialists are reviewing live flight fares${
+                  departureAirport ? ` from <strong>${escapeHtml(departureAirport)}</strong>` : ''
+                } and Haram-distance Makkah &amp; Madinah hotel availability for your preferred dates.
+              </p>
+            </td>
+          </tr>
+
+          <!-- Prominent Summary of Your Inquiry Table -->
+          <tr>
+            <td style="padding:6px 30px 24px 30px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border:2px solid #0B3B2E; border-radius:12px; overflow:hidden;">
+                <tr>
+                  <td colspan="2" style="background-color:#0B3B2E; padding:12px 16px; color:#E5C158; font-size:12px; font-weight:800; letter-spacing:0.12em; text-transform:uppercase;">
+                    Summary of Your Inquiry
+                  </td>
+                </tr>
+                ${tableRowsHtml}
+              </table>
+            </td>
+          </tr>
+
+          <!-- What Happens Next Steps -->
+          <tr>
+            <td style="padding:0 30px 24px 30px;">
+              <div style="background-color:#FAF8F3; border:1px solid #E8E2D5; border-radius:12px; padding:18px 20px;">
+                <p style="margin:0 0 10px 0; font-size:13px; font-weight:800; text-transform:uppercase; letter-spacing:0.08em; color:#0B3B2E;">
+                  What Happens Next
+                </p>
+                <p style="margin:0 0 6px 0; font-size:13px; line-height:1.6; color:#334155;">
+                  <strong style="color:#0B3B2E;">1. Live Availability Check:</strong> Our UK desk verifies current airline seat allocations and closest Haram room options.
+                </p>
+                <p style="margin:0 0 6px 0; font-size:13px; line-height:1.6; color:#334155;">
+                  <strong style="color:#0B3B2E;">2. Tailored Best-Price Quote:</strong> You will receive curated 3&#9733;, 4&#9733;, or 5&#9733; options by email &amp; WhatsApp.
+                </p>
+                <p style="margin:0; font-size:13px; line-height:1.6; color:#334155;">
+                  <strong style="color:#0B3B2E;">3. Zero Obligation:</strong> Customize nights in Makkah &amp; Madinah freely before confirming.
+                </p>
+              </div>
+            </td>
+          </tr>
+
+          <!-- Prominent CTA Buttons -->
+          <tr>
+            <td style="padding:0 30px 28px 30px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  <td align="center" style="padding:4px;">
+                    <a href="${escapeHtml(telHref)}" style="display:inline-block; background-color:#C59B27; color:#071913; text-decoration:none; font-size:13px; font-weight:800; padding:13px 22px; border-radius:8px;">
+                      Call UK Desk: ${escapeHtml(agencyPhone)}
+                    </a>
+                    ${
+                      agencyWhatsappDigits
+                        ? `&nbsp;&nbsp;<a href="${escapeHtml(waHref)}" style="display:inline-block; background-color:#0B3B2E; color:#FFFFFF; text-decoration:none; font-size:13px; font-weight:700; padding:13px 22px; border-radius:8px; border:1px solid #0B3B2E;">WhatsApp Our Team</a>`
+                        : ''
+                    }
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Branded Footer -->
+          <tr>
+            <td style="background-color:#071913; padding:22px 30px; color:#D6D3CD; font-size:12px; line-height:1.6;">
+              <p style="margin:0 0 4px 0; font-weight:700; color:#E5C158; font-size:13px;">
+                ${escapeHtml(opts.brandName)} &middot; UK Pilgrim Advisory Desk
+              </p>
+              <p style="margin:0 0 6px 0; color:#D6D3CD;">
+                ${escapeHtml(domainName)} &middot; ${escapeHtml(agencyAddress)}
+              </p>
+              <p style="margin:0; color:#94A3B8; font-size:11px;">
+                Project of Aqdas Travel Ltd &middot; ATOL Number 12834 &middot; Reply directly to ${escapeHtml(opts.replyToAddress)} for instant assistance.
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+  `;
 }
 
 export default async function handler(
@@ -93,6 +388,7 @@ export default async function handler(
   const replyToAddress = isValidEmail(requestedReplyTo)
     ? requestedReplyTo
     : senderAddress;
+
   const envNotifyRaw = getEnvVar('ADMIN_NOTIFY_EMAIL') || '';
   const parsedEnvEmails = envNotifyRaw
     .split(/[,;]+/)
@@ -109,34 +405,14 @@ export default async function handler(
   const bccList =
     bccUniqueMap.size > 0 ? Array.from(bccUniqueMap.values()) : undefined;
 
-  const htmlParagraphs = escapeHtml(text)
-    .split('\n')
-    .map((line) => (line.trim() ? `<p style="margin:0 0 10px 0;">${line}</p>` : '<br/>'))
-    .join('');
-
-  const html = `
-    <div style="font-family: 'Plus Jakarta Sans', Arial, sans-serif; max-width: 620px; margin: 0 auto; border: 1px solid #e7e5e4; border-radius: 14px; overflow: hidden; background: #ffffff;">
-      <div style="background: #0B3B2E; color: #ffffff; padding: 26px 28px; border-bottom: 3px solid #C59B27;">
-        <p style="margin: 0 0 4px 0; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: #E5C158; font-weight: 700;">
-          Instant Booking &amp; Quote Notification
-        </p>
-        <h1 style="margin: 0; font-size: 23px; font-weight: 700; color: #ffffff;">
-          ${escapeHtml(brandName)}
-        </h1>
-      </div>
-      <div style="padding: 28px; color: #1e293b; font-size: 14px; line-height: 1.68;">
-        ${htmlParagraphs}
-      </div>
-      <div style="background: #FAFAF8; border-top: 1px solid #e7e5e4; padding: 16px 28px; font-size: 12px; color: #475569;">
-        <p style="margin: 0 0 4px 0; font-weight: 600; color: #0B3B2E;">
-          ${escapeHtml(brandName)} · UK Pilgrim Advisory Desk
-        </p>
-        <p style="margin: 0; color: #64748b;">
-          Need to update your travel dates? Simply reply directly to ${escapeHtml(replyToAddress)}.
-        </p>
-      </div>
-    </div>
-  `;
+  const html = buildProminentHtmlEmail({
+    brandName,
+    to,
+    recipientName,
+    replyToAddress,
+    text,
+    summary: body.summary,
+  });
 
   // 1. Direct SMTP (cPanel / Zoho / Hostinger / Microsoft 365 / Google Workspace for info@hidayahtravels.co.uk)
   const smtpHost = getEnvVar('SMTP_HOST');

@@ -276,8 +276,11 @@ export const ThankYouPage: React.FC<ThankYouPageProps> = ({
                 <div className="bg-[#FAFAF8] border border-stone-200 rounded-lg p-3.5 flex items-start gap-3">
                   <PackageCheck className="w-4 h-4 text-[#0B3B2E] shrink-0 mt-0.5" />
                   <div>
-                    <p className="text-xs text-slate-500">Contact &amp; Email</p>
-                    <p className="font-semibold text-slate-900 break-all">
+                    <p className="text-xs text-slate-500">Customer &amp; Contact Details</p>
+                    <p className="font-semibold text-slate-900">
+                      {result.fullName}
+                    </p>
+                    <p className="text-xs font-medium text-slate-700 break-all">
                       {recipientEmail}
                     </p>
                     <p className="text-xs text-slate-600 font-mono-num">{result.phone}</p>

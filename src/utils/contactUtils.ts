@@ -11,6 +11,9 @@ export function formatWhatsAppDigits(raw: string): string {
   if (digits.startsWith('00')) {
     return digits.slice(2);
   }
+  if (digits.startsWith('0') && digits.length >= 10) {
+    return `44${digits.slice(1)}`;
+  }
   return digits;
 }
 
@@ -108,12 +111,16 @@ export function replaceContactDetailsDeep<T>(
 }
 
 /**
- * Strips any legacy "ATOL 11842" / "11842" placeholder references from strings
- * and CMS payloads (including pre-seeded Firestore documents).
+ * Strips any legacy "ATOL 11842" / "11842" and legacy dummy phone/WhatsApp
+ * placeholder references from strings and CMS payloads (including pre-seeded Firestore documents).
  */
 export function sanitizeLegacyAtolText(text: string): string {
-  if (!text || !text.includes('11842')) return text;
-  return text
+  if (!text) return text;
+  let out = text
+    .replace(/442079460821/g, '442036423999')
+    .replace(/020\s*7946\s*0821/g, '0203 642 3999');
+  if (!out.includes('11842')) return out;
+  out = out
     .replace(/\s*ATOL\s+Protected\s+11842\.?/gi, '')
     .replace(/Official\s+CAA\s+ATOL\s+Licence:\s*11842/gi, 'UK Civil Aviation Authority Financial Protection')
     .replace(/under\s+ATOL\s+Licence\s+11842/gi, 'with UK financial protection')
@@ -127,6 +134,7 @@ export function sanitizeLegacyAtolText(text: string): string {
     .replace(/\s{2,}/g, ' ')
     .replace(/\s+\./g, '.')
     .trim();
+  return out;
 }
 
 export function sanitizeLegacyAtolDeep<T>(value: T): T {
@@ -137,6 +145,12 @@ export function sanitizeLegacyAtolDeep<T>(value: T): T {
       }
       if (keyName === 'atolNumber' && node.includes('11842')) {
         return '';
+      }
+      if (keyName === 'whatsappNumber' && (node.includes('79460821') || node.includes('7946 0821'))) {
+        return '442036423999';
+      }
+      if (keyName === 'phone' && /020\s*7946\s*0821/.test(node)) {
+        return '0203 642 3999';
       }
       return sanitizeLegacyAtolText(node);
     }

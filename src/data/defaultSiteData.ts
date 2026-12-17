@@ -760,8 +760,8 @@ export const DEFAULT_SITE_CONTENT: SiteCmsData = {
   contact: {
     brandName: 'Hidayah Travels',
     domainName: 'hidayahtravels.co.uk',
-    phone: '020 7946 0821',
-    whatsappNumber: '442079460821',
+    phone: '0203 642 3999',
+    whatsappNumber: '442036423999',
     email: 'info@hidayahtravels.co.uk',
     officeAddress: '142 Whitechapel Road, London E1 1JE, United Kingdom',
     atolNumber: '',

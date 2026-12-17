@@ -78,7 +78,7 @@ export const DEFAULT_CMS_PAGES: CmsPage[] = [
       'Whether you need a custom multi-family quote, Beat My Price comparison, or guidance on UK BRP/eVisa Saudi entry requirements, our team is ready 7 days a week.',
     highlights: [
       'London Head Office: 142 Whitechapel Road, London E1 1JE',
-      'Direct Telephone: 020 7946 0821 (Mon–Sun, 9am – 9pm)',
+      'Direct Telephone: 0203 642 3999 (Mon–Sun, 9am – 9pm)',
       'Email Advisory: info@hidayahtravels.co.uk',
       '24/7 Emergency On-Ground Line for Active Pilgrims in KSA',
     ],
@@ -671,7 +671,7 @@ export const DEFAULT_CMS_PAGES: CmsPage[] = [
       {
         heading: 'How to Claim Beat My Price',
         content:
-          'Submit your travel dates via our quote form below or call 020 7946 0821 with your written comparison quote and our team will issue an improved proposal.',
+          'Submit your travel dates via our quote form below or call 0203 642 3999 with your written comparison quote and our team will issue an improved proposal.',
       },
     ],
     showContactForm: true,

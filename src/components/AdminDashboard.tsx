@@ -2585,7 +2585,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   onChange={(e) =>
                     setContactDraft({ ...contactDraft, whatsappNumber: e.target.value })
                   }
-                  placeholder="e.g. 447700900123 or +44 7700 900123"
+                  placeholder="e.g. 02036423999 or 442036423999"
                   className="w-full px-3.5 py-2.5 rounded-lg border border-stone-300 text-sm font-mono focus:outline-none focus:border-[#0B3B2E]"
                 />
                 <p className="text-[11px] text-slate-500 mt-1">
@@ -2608,7 +2608,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   onChange={(e) =>
                     setContactDraft({ ...contactDraft, phone: e.target.value })
                   }
-                  placeholder="e.g. 020 7946 0821"
+                  placeholder="e.g. 0203 642 3999"
                   className="w-full px-3.5 py-2.5 rounded-lg border border-stone-300 text-sm font-mono focus:outline-none focus:border-[#0B3B2E]"
                 />
                 <p className="text-[11px] text-slate-500 mt-1">

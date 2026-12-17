@@ -110,7 +110,12 @@ function buildProminentHtmlEmail(opts: {
   const packageTitle = sanitizeHeaderString(s.packageTitle, 160);
   const notes = sanitizeHeaderString(s.notes, 400);
   const agencyPhone = '+44 203 642 3999';
-  const agencyWhatsappDigits = sanitizeHeaderString(s.agencyWhatsapp, 24).replace(/\D/g, '');
+  const rawWaDigits = sanitizeHeaderString(s.agencyWhatsapp, 24).replace(/\D/g, '');
+  const agencyWhatsappDigits = rawWaDigits.startsWith('00')
+    ? rawWaDigits.slice(2)
+    : rawWaDigits.startsWith('0') && rawWaDigits.length >= 10
+      ? `44${rawWaDigits.slice(1)}`
+      : rawWaDigits || '442036423999';
   const agencyAddress =
     sanitizeHeaderString(s.agencyAddress, 200) || 'London, United Kingdom';
   const domainName = sanitizeHeaderString(s.domainName, 100) || 'hidayahtravels.co.uk';

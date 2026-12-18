@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { useFirebase } from '../context/FirebaseContext';
 import { NavItem, NavSubItem } from '../types';
-import { buildWhatsAppUrl } from '../utils/contactUtils';
+import { buildWhatsAppUrl, trackPhoneCallConversion } from '../utils/contactUtils';
 import { SocialIcons } from './SocialIcons';
 
 interface HeaderProps {
@@ -57,6 +57,7 @@ export const Header: React.FC<HeaderProps> = ({
           <div className="flex items-center gap-5">
             <a
               href={`tel:${siteContent.contact.phone.replace(/\s+/g, '')}`}
+              onClick={() => trackPhoneCallConversion()}
               className="inline-flex items-center gap-1.5 hover:text-[#E5C158] transition-colors whitespace-nowrap font-mono-num"
             >
               <Phone className="w-3.5 h-3.5 text-[#C59B27]" />
@@ -235,6 +236,7 @@ export const Header: React.FC<HeaderProps> = ({
               <div className="flex flex-wrap gap-3">
                 <a
                   href={`tel:${siteContent.contact.phone.replace(/\s+/g, '')}`}
+                  onClick={() => trackPhoneCallConversion()}
                   className="inline-flex items-center gap-1.5 font-mono-num text-[#0B3B2E] font-medium"
                 >
                   <Phone className="w-3.5 h-3.5 text-[#C59B27]" />

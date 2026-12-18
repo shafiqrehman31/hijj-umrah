@@ -12,7 +12,11 @@ import {
   Star,
 } from 'lucide-react';
 import { useFirebase } from '../context/FirebaseContext';
-import { buildWhatsAppUrl, formatWhatsAppDigits } from '../utils/contactUtils';
+import {
+  buildWhatsAppUrl,
+  formatWhatsAppDigits,
+  trackPhoneCallConversion,
+} from '../utils/contactUtils';
 import { SocialIcons } from './SocialIcons';
 
 interface FooterProps {
@@ -67,6 +71,7 @@ export const Footer: React.FC<FooterProps> = ({ onAction }) => {
             </button>
             <a
               href={`tel:${cleanPhone}`}
+              onClick={() => trackPhoneCallConversion()}
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs sm:text-sm font-semibold font-mono-num transition-colors"
             >
               <Phone className="w-4 h-4 text-[#E5C158]" />
@@ -302,6 +307,7 @@ export const Footer: React.FC<FooterProps> = ({ onAction }) => {
               <li>
                 <a
                   href={`tel:${cleanPhone}`}
+                  onClick={() => trackPhoneCallConversion()}
                   className="flex items-center gap-2.5 hover:text-white font-mono-num"
                 >
                   <Phone className="w-4 h-4 text-[#C59B27] shrink-0" />

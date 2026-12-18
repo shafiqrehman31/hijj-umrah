@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   Calendar,
@@ -15,7 +15,11 @@ import {
   Users,
 } from 'lucide-react';
 import { QuoteSubmissionResult, useFirebase } from '../context/FirebaseContext';
-import { buildWhatsAppUrl, formatWhatsAppDigits } from '../utils/contactUtils';
+import {
+  buildWhatsAppUrl,
+  formatWhatsAppDigits,
+  trackPhoneCallConversion,
+} from '../utils/contactUtils';
 
 export interface ThankYouPageData {
   result: QuoteSubmissionResult;
@@ -36,6 +40,32 @@ export const ThankYouPage: React.FC<ThankYouPageProps> = ({
   const { siteContent } = useFirebase();
   const { contact } = siteContent;
   const [copied, setCopied] = useState(false);
+
+  // Inject Google Ads Submit Lead Form conversion snippet into <head> right after Google tag ONLY on Thank You Page
+  useEffect(() => {
+    const scriptId = 'google-ads-lead-conversion';
+    if (document.getElementById(scriptId)) return;
+
+    const commentNode = document.createComment(
+      ' Event snippet for Submit Lead Form conversion page '
+    );
+    const scriptEl = document.createElement('script');
+    scriptEl.id = scriptId;
+    scriptEl.text = `\n  gtag('event', 'conversion', {'send_to': 'AW-18607195092/J1zuCOGRssQdENSHzahF'});\n`;
+
+    const phoneConfigScript = document.getElementById('google-ads-phone-conversion');
+    if (phoneConfigScript && phoneConfigScript.parentNode === document.head) {
+      phoneConfigScript.after(commentNode, scriptEl);
+    } else {
+      document.head.appendChild(commentNode);
+      document.head.appendChild(scriptEl);
+    }
+
+    return () => {
+      commentNode.remove();
+      scriptEl.remove();
+    };
+  }, []);
 
   const cleanPhone = contact.phone.replace(/\s+/g, '');
   const refCode = data?.result.quoteId
@@ -353,6 +383,7 @@ export const ThankYouPage: React.FC<ThankYouPageProps> = ({
               <div className="space-y-2.5 pt-2 border-t border-white/15 text-sm">
                 <a
                   href={`tel:${cleanPhone}`}
+                  onClick={() => trackPhoneCallConversion()}
                   className="flex items-center gap-2.5 hover:text-[#E5C158] font-mono-num"
                 >
                   <Phone className="w-4 h-4 text-[#E5C158] shrink-0" />
@@ -379,6 +410,7 @@ export const ThankYouPage: React.FC<ThankYouPageProps> = ({
               <div className="grid grid-cols-2 gap-2.5 pt-2">
                 <a
                   href={`tel:${cleanPhone}`}
+                  onClick={() => trackPhoneCallConversion()}
                   className="py-2.5 px-3 rounded-lg bg-[#C59B27] hover:bg-[#d8ad37] text-[#081A14] text-xs font-bold text-center"
                 >
                   Call UK Desk

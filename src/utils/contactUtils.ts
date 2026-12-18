@@ -28,6 +28,28 @@ export function buildWhatsAppUrl(rawNumber: string, message?: string): string {
 }
 
 /**
+ * Fires Google Ads phone click conversion event when a visitor clicks a tel: phone number.
+ */
+export function trackPhoneCallConversion(): void {
+  if (typeof window === 'undefined') return;
+  const win = window as unknown as {
+    dataLayer?: unknown[];
+    gtag?: (...args: unknown[]) => void;
+  };
+  win.dataLayer = win.dataLayer || [];
+  if (typeof win.gtag === 'function') {
+    win.gtag('event', 'conversion', {
+      send_to: 'AW-18607195092/8QLUCJnTv84dENSHzahF',
+    });
+  } else {
+    win.dataLayer.push({
+      event: 'conversion',
+      send_to: 'AW-18607195092/8QLUCJnTv84dENSHzahF',
+    });
+  }
+}
+
+/**
  * Replaces previous phone, email, WhatsApp digits, and office address strings
  * inside CMS pages so Contact Us, Beat My Price, and Legal pages stay synced.
  */

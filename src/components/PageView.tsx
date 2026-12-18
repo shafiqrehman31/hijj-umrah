@@ -12,7 +12,11 @@ import {
 import { QuoteSubmissionResult, useFirebase } from '../context/FirebaseContext';
 import { UK_AIRPORTS } from '../data/defaultSiteData';
 import { CmsPage, TravelPackage } from '../types';
-import { buildWhatsAppUrl, formatWhatsAppDigits } from '../utils/contactUtils';
+import {
+  buildWhatsAppUrl,
+  formatWhatsAppDigits,
+  trackPhoneCallConversion,
+} from '../utils/contactUtils';
 import { PackageCard } from './PackageCard';
 import { SocialIcons } from './SocialIcons';
 
@@ -383,6 +387,7 @@ export const PageView: React.FC<PageViewProps> = ({
               <div className="space-y-3 text-sm pt-2 border-t border-white/15">
                 <a
                   href={`tel:${cleanPhone}`}
+                  onClick={() => trackPhoneCallConversion()}
                   className="flex items-center gap-2.5 text-white hover:text-[#E5C158] font-mono-num"
                 >
                   <Phone className="w-4 h-4 text-[#E5C158] shrink-0" />
@@ -413,6 +418,7 @@ export const PageView: React.FC<PageViewProps> = ({
               <div className="grid grid-cols-2 gap-2.5 pt-2">
                 <a
                   href={`tel:${cleanPhone}`}
+                  onClick={() => trackPhoneCallConversion()}
                   className="px-3 py-2.5 rounded-lg bg-[#C59B27] hover:bg-[#d7ac35] text-[#081A14] text-xs font-bold text-center"
                 >
                   Call Now

@@ -1,3 +1,5 @@
+import { firePlatformConversionPixels } from './adAttribution';
+
 function escapeRegExp(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -28,7 +30,7 @@ export function buildWhatsAppUrl(rawNumber: string, message?: string): string {
 }
 
 /**
- * Fires Google Ads phone click conversion event when a visitor clicks a tel: phone number.
+ * Fires Google Ads phone click conversion + Meta/TikTok Contact pixels + Firestore adEvents.
  */
 export function trackPhoneCallConversion(): void {
   if (typeof window === 'undefined') return;
@@ -47,6 +49,15 @@ export function trackPhoneCallConversion(): void {
       send_to: 'AW-18607195092/8QLUCJnTv84dENSHzahF',
     });
   }
+  firePlatformConversionPixels('phone_click');
+}
+
+/**
+ * Fires Meta/TikTok Contact pixels + Firestore adEvents when a visitor clicks a WhatsApp CTA.
+ */
+export function trackWhatsAppClick(): void {
+  if (typeof window === 'undefined') return;
+  firePlatformConversionPixels('whatsapp_click');
 }
 
 /**

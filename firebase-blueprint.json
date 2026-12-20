@@ -95,6 +95,8 @@
         "emailTemplateSubject": { "type": "string", "maxLength": 200 },
         "emailTemplateBody": { "type": "string", "maxLength": 4000 },
         "userId": { "type": "string", "maxLength": 128 },
+        "adPlatform": { "type": "string", "enum": ["google_ads", "whatsapp_ads", "facebook_ads", "tiktok_ads", "direct"] },
+        "adCampaign": { "type": "string", "maxLength": 120 },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -137,6 +139,8 @@
         },
         "passportSubmitted": { "type": "boolean" },
         "vaccineSubmitted": { "type": "boolean" },
+        "adPlatform": { "type": "string", "enum": ["google_ads", "whatsapp_ads", "facebook_ads", "tiktok_ads", "direct"] },
+        "adCampaign": { "type": "string", "maxLength": 120 },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -217,6 +221,25 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["username", "passwordHash", "adminRouteSlug", "updatedAt"]
+    },
+    "AdEvent": {
+      "title": "AdEvent",
+      "description": "Marketing channel attribution event for Google Ads, WhatsApp Ads, Facebook Ads, TikTok Ads, and Direct traffic",
+      "type": "object",
+      "properties": {
+        "sessionId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "platform": { "type": "string", "enum": ["google_ads", "whatsapp_ads", "facebook_ads", "tiktok_ads", "direct"] },
+        "eventType": { "type": "string", "enum": ["visit", "quote_lead", "booking", "phone_click", "whatsapp_click"] },
+        "utmSource": { "type": "string", "maxLength": 80 },
+        "utmMedium": { "type": "string", "maxLength": 80 },
+        "utmCampaign": { "type": "string", "maxLength": 120 },
+        "landingPath": { "type": "string", "maxLength": 160 },
+        "referrerHost": { "type": "string", "maxLength": 120 },
+        "hasClickId": { "type": "boolean" },
+        "estimatedValueGbp": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sessionId", "platform", "eventType", "hasClickId", "createdAt"]
     }
   },
   "firestore": {
@@ -226,7 +249,7 @@
     },
     "/siteContent/{sectionKey}": {
       "schema": { "$ref": "#/entities/SiteContent" },
-      "description": "CMS section documents (hero, trust, sections, faqs, testimonials, guides, services, footer)"
+      "description": "CMS section documents (hero, trust, sections, faqs, testimonials, guides, services, footer, adTracking)"
     },
     "/navigation/{menuId}": {
       "schema": { "$ref": "#/entities/NavigationConfig" },
@@ -255,6 +278,10 @@
     "/adminSettings/{settingId}": {
       "schema": { "$ref": "#/entities/AdminSettings" },
       "description": "Admin panel username, password hash, and route slug"
+    },
+    "/adEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/AdEvent" },
+      "description": "Attributed visitor, lead, booking, and click events per ad platform"
     }
   }
 }

@@ -9,6 +9,7 @@
 6. **Notifications (`notifications/{notificationId}`)**: Automated travel & visa reminders readable/listable only by `resource.data.userId == request.auth.uid` or `isAdmin()`. Users may only update the `read` boolean on their own notifications.
 7. **Admin Notifications (`adminNotifications/{notifId}`)**: Strictly readable/updatable/deletable by `isAdmin()`. Validated creation allowed when a quote or booking is submitted.
 8. **Admin Settings & Admins (`adminSettings/{settingId}`, `admins/{uid}`)**: Strictly `isAdmin()` only for all operations.
+9. **Ad Events (`adEvents/{eventId}`)**: Public or authenticated visitors may record validated ad attribution events (`visit`, `quote_lead`, `booking`, `phone_click`, `whatsapp_click`) with strict field allowlist, `platform` enum, bounded strings, and `createdAt == request.time`. Only `isAdmin()` can `get`, `list`, `update`, or `delete` `adEvents` so visitor analytics remain private.
 
 ## 2. Dirty Dozen Attack Payloads (Expected: PERMISSION_DENIED)
 1. **Unauthenticated Booking Creation**: `{ userId: 'attacker', packageId: 'pkg1', ... }` with `auth == null` -> DENIED.
@@ -23,3 +24,4 @@
 10. **Admin Settings Tampering**: Regular signed-in user attempting `get` or `update` on `/adminSettings/security` -> DENIED.
 11. **Path ID Poisoning**: Creating package or booking with 200-char or invalid-char ID `../../etc/passwd` -> DENIED by `isValidId()`.
 12. **Unverified Email Spoof**: Signed in with `email: 'shafiq.rehman31@gmail.com'` and `email_verified: false` attempting admin write -> DENIED.
+13. **Analytics Scraping / AdEvent Poisoning**: Non-admin attempting `list` on `/adEvents`, or creating an `adEvents` record with invalid `platform` or spoofed `createdAt` -> DENIED.

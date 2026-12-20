@@ -19,6 +19,7 @@ import {
   buildWhatsAppUrl,
   formatWhatsAppDigits,
   trackPhoneCallConversion,
+  trackWhatsAppClick,
 } from '../utils/contactUtils';
 
 export interface ThankYouPageData {
@@ -393,6 +394,7 @@ export const ThankYouPage: React.FC<ThankYouPageProps> = ({
                   href={waUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => trackWhatsAppClick()}
                   className="flex items-center gap-2.5 hover:text-[#4ade80] font-mono-num"
                 >
                   <MessageCircle className="w-4 h-4 text-[#4ade80] shrink-0" />
@@ -419,6 +421,7 @@ export const ThankYouPage: React.FC<ThankYouPageProps> = ({
                   href={waUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => trackWhatsAppClick()}
                   className="py-2.5 px-3 rounded-lg bg-white/12 hover:bg-white/20 border border-white/20 text-white text-xs font-semibold text-center"
                 >
                   WhatsApp Us

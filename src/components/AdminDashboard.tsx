@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   ArrowLeft,
+  BarChart3,
   Bell,
   BookOpen,
   CalendarCheck,
@@ -28,6 +29,7 @@ import {
 } from 'lucide-react';
 import { useFirebase } from '../context/FirebaseContext';
 import {
+  DEFAULT_SITE_CONTENT,
   IMG_HERO_MAKKAH,
   IMG_MADINAH_NABAWI,
   IMG_MAKKAH_HOTEL,
@@ -48,8 +50,10 @@ import {
   TravelPackage,
 } from '../types';
 
+import { AdminAdTracking } from './AdminAdTracking';
 import { AdminVideoManager } from './AdminVideoManager';
 import { AirlineLogo } from './AirlineLogo';
+import { AD_PLATFORM_LABELS } from '../utils/adAttribution';
 import { formatWhatsAppDigits } from '../utils/contactUtils';
 
 interface AdminDashboardProps {
@@ -59,6 +63,7 @@ interface AdminDashboardProps {
 
 type AdminTab =
   | 'overview'
+  | 'ad-tracking'
   | 'quotes'
   | 'bookings'
   | 'packages'
@@ -106,6 +111,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     adminQuotes,
     adminBookings,
     adminNotifications,
+    adminAdEvents,
     adminSettings,
     savePackage,
     deletePackage,
@@ -412,6 +418,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             {(
               [
                 { id: 'overview', label: 'Overview & Alerts', icon: LayoutDashboard, badge: unreadAdminAlerts },
+                { id: 'ad-tracking', label: 'Ad Tracking & ROI', icon: BarChart3, badge: adminAdEvents.length },
                 { id: 'quotes', label: 'Quote Inquiries', icon: MessageSquareQuote, badge: adminQuotes.filter((q) => q.status === 'New').length },
                 { id: 'bookings', label: 'Bookings & Visa Desk', icon: CalendarCheck, badge: adminBookings.length },
                 { id: 'packages', label: 'Packages Manager', icon: PackageIcon },
@@ -509,6 +516,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </p>
             <h2 className="font-display text-3xl font-semibold text-slate-900">
               {activeTab === 'overview' && 'Operations Overview & Real-Time Alerts'}
+              {activeTab === 'ad-tracking' && 'Ad Platforms Analytics (Google, WhatsApp, Facebook & TikTok)'}
               {activeTab === 'quotes' && 'Hero Quote Form Inquiries'}
               {activeTab === 'bookings' && 'Customer Bookings & Automated Reminders'}
               {activeTab === 'packages' && 'Hajj & Umrah Packages Manager'}
@@ -613,6 +621,34 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
         )}
 
+        {/* 1B. AD TRACKING & ROI */}
+        {activeTab === 'ad-tracking' && (
+          <AdminAdTracking
+            adEvents={adminAdEvents}
+            quotes={adminQuotes}
+            bookings={adminBookings}
+            domainName={siteContent.contact.domainName || 'hidayahtravels.co.uk'}
+            adTrackingConfig={
+              siteContent.adTracking ||
+              DEFAULT_SITE_CONTENT.adTracking || {
+                googleAdsTagId: 'GTM-TVBB2B9C / AW-18607195092',
+                facebookPixelId: '',
+                tiktokPixelId: '',
+                monthlyBudgets: {
+                  google_ads: 0,
+                  whatsapp_ads: 0,
+                  facebook_ads: 0,
+                  tiktok_ads: 0,
+                },
+              }
+            }
+            onSaveConfig={async (config) => {
+              await saveSiteSection('adTracking', config);
+            }}
+            onToast={showToast}
+          />
+        )}
+
         {/* 2. QUOTES */}
         {activeTab === 'quotes' && (
           <div className="space-y-4">
@@ -642,6 +678,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           <p className="text-xs text-slate-500">
                             {q.email} · {q.phone}
                           </p>
+                          {q.adPlatform && (
+                            <p className="text-[11px] font-medium text-[#0B3B2E] mt-0.5">
+                              Source: {AD_PLATFORM_LABELS[q.adPlatform]}
+                              {q.adCampaign ? ` · ${q.adCampaign}` : ''}
+                            </p>
+                          )}
                         </td>
                         <td className="px-4 py-3.5 text-xs text-slate-700">
                           <p>{q.departureAirport}</p>

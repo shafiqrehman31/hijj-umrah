@@ -783,4 +783,15 @@ export const DEFAULT_SITE_CONTENT: SiteCmsData = {
   pages: {
     items: DEFAULT_CMS_PAGES,
   },
+  adTracking: {
+    googleAdsTagId: 'GTM-TVBB2B9C / AW-18607195092',
+    facebookPixelId: '',
+    tiktokPixelId: '',
+    monthlyBudgets: {
+      google_ads: 0,
+      whatsapp_ads: 0,
+      facebook_ads: 0,
+      tiktok_ads: 0,
+    },
+  },
 };

@@ -16,6 +16,7 @@ import {
   buildWhatsAppUrl,
   formatWhatsAppDigits,
   trackPhoneCallConversion,
+  trackWhatsAppClick,
 } from '../utils/contactUtils';
 import { PackageCard } from './PackageCard';
 import { SocialIcons } from './SocialIcons';
@@ -397,6 +398,7 @@ export const PageView: React.FC<PageViewProps> = ({
                   href={waUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => trackWhatsAppClick()}
                   className="flex items-center gap-2.5 text-stone-200 hover:text-[#4ade80] font-mono-num"
                 >
                   <MessageCircle className="w-4 h-4 text-[#4ade80] shrink-0" />
@@ -427,6 +429,7 @@ export const PageView: React.FC<PageViewProps> = ({
                   href={waUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => trackWhatsAppClick()}
                   className="px-3 py-2.5 rounded-lg bg-white/12 hover:bg-white/20 border border-white/20 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5"
                 >
                   <MessageCircle className="w-3.5 h-3.5" />

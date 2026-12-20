@@ -10,6 +10,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  limit,
   onSnapshot,
   orderBy,
   query,
@@ -42,6 +43,14 @@ import {
   sanitizeLegacyAtolDeep,
 } from '../utils/contactUtils';
 import {
+  firePlatformConversionPixels,
+  initAdPixels,
+  registerAdEventRecorder,
+  resolveVisitorAttribution,
+} from '../utils/adAttribution';
+import {
+  AdEventRecord,
+  AdEventType,
   AdminNotification,
   AdminSettings,
   AppNotification,
@@ -123,6 +132,7 @@ interface FirebaseContextValue {
   adminQuotes: QuoteRecord[];
   adminBookings: BookingRecord[];
   adminNotifications: AdminNotification[];
+  adminAdEvents: AdEventRecord[];
   adminSettings: AdminSettings | null;
 
   submitQuote: (input: QuoteSubmissionInput) => Promise<QuoteSubmissionResult>;
@@ -255,6 +265,7 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [adminQuotes, setAdminQuotes] = useState<QuoteRecord[]>([]);
   const [adminBookings, setAdminBookings] = useState<BookingRecord[]>([]);
   const [adminNotifications, setAdminNotifications] = useState<AdminNotification[]>([]);
+  const [adminAdEvents, setAdminAdEvents] = useState<AdEventRecord[]>([]);
   const [adminSettings, setAdminSettings] = useState<AdminSettings | null>(null);
 
   const isAdminUser = useMemo(() => {
@@ -431,12 +442,13 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setAdminQuotes([]);
       setAdminBookings([]);
       setAdminNotifications([]);
+      setAdminAdEvents([]);
       setAdminSettings(null);
       return;
     }
 
     const unsubQuotes = onSnapshot(
-      query(collection(db, 'quotes'), orderBy('createdAt', 'desc')),
+      query(collection(db, 'quotes'), orderBy('createdAt', 'desc'), limit(300)),
       (snap) => {
         setAdminQuotes(snap.docs.map((d) => ({ ...(d.data() as QuoteRecord), id: d.id })));
       },
@@ -444,7 +456,7 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     );
 
     const unsubAdminBookings = onSnapshot(
-      query(collection(db, 'bookings'), orderBy('createdAt', 'desc')),
+      query(collection(db, 'bookings'), orderBy('createdAt', 'desc'), limit(300)),
       (snap) => {
         setAdminBookings(snap.docs.map((d) => ({ ...(d.data() as BookingRecord), id: d.id })));
       },
@@ -452,13 +464,23 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     );
 
     const unsubAdminNotifs = onSnapshot(
-      query(collection(db, 'adminNotifications'), orderBy('createdAt', 'desc')),
+      query(collection(db, 'adminNotifications'), orderBy('createdAt', 'desc'), limit(100)),
       (snap) => {
         setAdminNotifications(
           snap.docs.map((d) => ({ ...(d.data() as AdminNotification), id: d.id }))
         );
       },
       (err) => handleFirestoreError(err, OperationType.LIST, 'adminNotifications')
+    );
+
+    const unsubAdminAdEvents = onSnapshot(
+      query(collection(db, 'adEvents'), orderBy('createdAt', 'desc'), limit(500)),
+      (snap) => {
+        setAdminAdEvents(
+          snap.docs.map((d) => ({ ...(d.data() as AdEventRecord), id: d.id }))
+        );
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'adEvents')
     );
 
     const unsubAdminSettings = onSnapshot(
@@ -497,9 +519,86 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       unsubQuotes();
       unsubAdminBookings();
       unsubAdminNotifs();
+      unsubAdminAdEvents();
       unsubAdminSettings();
     };
   }, [authReady, isAdminUser]);
+
+  // 7. Initialize Facebook Pixel / TikTok Pixel when configured & record 1 visit event per session
+  useEffect(() => {
+    if (siteContent.adTracking) {
+      initAdPixels(siteContent.adTracking);
+    }
+  }, [siteContent.adTracking]);
+
+  const recordAdEvent = async (
+    eventType: AdEventType,
+    estimatedValueGbp?: number
+  ): Promise<void> => {
+    if (typeof window === 'undefined') return;
+    const hash = window.location.hash.replace(/^#/, '').toLowerCase();
+    const adminSlug = (navigation.adminRouteSlug || 'admin').toLowerCase();
+    if (hash === adminSlug || hash === 'admin') return;
+
+    // Deduplicate visits and clicks once per session to keep metrics clean & protect Firestore quota
+    if (
+      eventType === 'visit' ||
+      eventType === 'phone_click' ||
+      eventType === 'whatsapp_click'
+    ) {
+      const dedupeKey = `hidayah_ad_evt_${eventType}_v1`;
+      try {
+        if (window.sessionStorage.getItem(dedupeKey)) return;
+        window.sessionStorage.setItem(dedupeKey, '1');
+      } catch {
+        // Proceed if sessionStorage is restricted
+      }
+    }
+
+    const attr = resolveVisitorAttribution();
+    const eventId = `adev-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const sessionIdClean = sanitizeId(attr.sessionId).slice(0, 64) || `sess_${Date.now()}`;
+
+    const payload: Record<string, unknown> = {
+      sessionId: sessionIdClean,
+      platform: attr.platform,
+      eventType,
+      utmSource: attr.utmSource.slice(0, 80),
+      utmMedium: attr.utmMedium.slice(0, 80),
+      utmCampaign: attr.utmCampaign.slice(0, 120),
+      landingPath: attr.landingPath.slice(0, 160),
+      referrerHost: attr.referrerHost.slice(0, 120),
+      hasClickId: Boolean(attr.hasClickId),
+      createdAt: serverTimestamp(),
+    };
+
+    if (
+      typeof estimatedValueGbp === 'number' &&
+      Number.isFinite(estimatedValueGbp) &&
+      estimatedValueGbp >= 0
+    ) {
+      payload.estimatedValueGbp = Math.min(500000, Math.round(estimatedValueGbp));
+    }
+
+    try {
+      await setDoc(doc(db, 'adEvents', eventId), payload);
+    } catch (err) {
+      console.warn(
+        'Ad event tracking skipped:',
+        err instanceof Error ? err.message : 'unknown error'
+      );
+    }
+  };
+
+  useEffect(() => {
+    registerAdEventRecorder((eventType, estimatedValueGbp) => {
+      void recordAdEvent(eventType, estimatedValueGbp);
+    });
+    void recordAdEvent('visit');
+    return () => registerAdEventRecorder(null);
+    // Run once on mount for visitor session attribution
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const serializeSectionPayload = (payload: unknown) => {
     return Array.isArray(payload) ? { items: payload } : payload;
@@ -638,6 +737,8 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       `${activeDomain} · ${siteContent.contact.officeAddress}`,
     ].join('\n');
 
+    const attr = resolveVisitorAttribution();
+
     const quotePayload: Record<string, unknown> = {
       departureDate: input.departureDate,
       departureAirport: input.departureAirport,
@@ -650,6 +751,8 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       status: 'New',
       emailTemplateSubject: emailSubject.slice(0, 200),
       emailTemplateBody: emailBody.slice(0, 4000),
+      adPlatform: attr.platform,
+      ...(attr.utmCampaign ? { adCampaign: attr.utmCampaign.slice(0, 120) } : {}),
       ...(pkgInfo
         ? {
             adminNotes: `Package: ${pkgInfo.packageTitle} | Est. £${pkgInfo.totalAmountGbp.toLocaleString()}${
@@ -680,6 +783,7 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     try {
       await batch.commit();
+      firePlatformConversionPixels('quote_lead', pkgInfo?.totalAmountGbp);
     } catch (err) {
       handleFirestoreError(err, OperationType.WRITE, `quotes/${quoteId}`);
     }
@@ -753,6 +857,8 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       paymentStatus = 'Paid in Full';
     }
 
+    const bookingAttr = resolveVisitorAttribution();
+
     const bookingDoc = {
       bookingRef,
       userId: currentUser.uid,
@@ -773,6 +879,8 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       passportSubmitted: false,
       vaccineSubmitted: false,
       notes: input.notes?.trim() || '',
+      adPlatform: bookingAttr.platform,
+      ...(bookingAttr.utmCampaign ? { adCampaign: bookingAttr.utmCampaign.slice(0, 120) } : {}),
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     };
@@ -842,6 +950,7 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     try {
       await batch.commit();
+      firePlatformConversionPixels('booking', totalAmountGbp);
     } catch (err) {
       handleFirestoreError(err, OperationType.WRITE, `bookings/${bookingId}`);
     }
@@ -1316,6 +1425,7 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         adminQuotes,
         adminBookings,
         adminNotifications,
+        adminAdEvents,
         adminSettings,
         submitQuote,
         createBooking,

@@ -16,6 +16,7 @@ import {
   buildWhatsAppUrl,
   formatWhatsAppDigits,
   trackPhoneCallConversion,
+  trackWhatsAppClick,
 } from '../utils/contactUtils';
 import { SocialIcons } from './SocialIcons';
 
@@ -81,6 +82,7 @@ export const Footer: React.FC<FooterProps> = ({ onAction }) => {
               href={waUrl}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => trackWhatsAppClick()}
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#15803d]/35 hover:bg-[#15803d]/55 border border-[#4ade80]/35 text-white text-xs sm:text-sm font-semibold transition-colors"
             >
               <MessageCircle className="w-4 h-4 text-[#4ade80]" />
@@ -319,6 +321,7 @@ export const Footer: React.FC<FooterProps> = ({ onAction }) => {
                   href={waUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => trackWhatsAppClick()}
                   className="flex items-center gap-2.5 hover:text-[#4ade80] font-mono-num"
                 >
                   <MessageCircle className="w-4 h-4 text-[#4ade80] shrink-0" />

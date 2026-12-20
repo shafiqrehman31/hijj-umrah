@@ -99,7 +99,8 @@ service cloud.firestore {
       data.keys().hasOnly([
         'departureDate', 'departureAirport', 'adults', 'children', 'infants',
         'email', 'fullName', 'phone', 'status', 'emailTemplateSubject',
-        'emailTemplateBody', 'userId', 'adminNotes', 'createdAt', 'updatedAt'
+        'emailTemplateBody', 'userId', 'adminNotes', 'adPlatform', 'adCampaign',
+        'createdAt', 'updatedAt'
       ]) &&
       data.departureDate is string && data.departureDate.size() >= 4 && data.departureDate.size() <= 40 &&
       data.departureAirport is string && data.departureAirport.size() >= 2 && data.departureAirport.size() <= 80 &&
@@ -113,7 +114,9 @@ service cloud.firestore {
       (!('emailTemplateSubject' in data) || (data.emailTemplateSubject is string && data.emailTemplateSubject.size() <= 200)) &&
       (!('emailTemplateBody' in data) || (data.emailTemplateBody is string && data.emailTemplateBody.size() <= 4000)) &&
       (!('adminNotes' in data) || (data.adminNotes is string && data.adminNotes.size() <= 1000)) &&
-      (!('userId' in data) || (data.userId is string && data.userId.size() <= 128));
+      (!('userId' in data) || (data.userId is string && data.userId.size() <= 128)) &&
+      (!('adPlatform' in data) || data.adPlatform in ['google_ads', 'whatsapp_ads', 'facebook_ads', 'tiktok_ads', 'direct']) &&
+      (!('adCampaign' in data) || (data.adCampaign is string && data.adCampaign.size() <= 120));
     }
 
     function isValidBooking(data) {
@@ -127,7 +130,8 @@ service cloud.firestore {
         'bookingRef', 'userId', 'customerName', 'customerEmail', 'customerPhone',
         'packageId', 'packageTitle', 'departureDate', 'departureAirport', 'adults',
         'children', 'infants', 'totalAmountGbp', 'paidAmountGbp', 'paymentStatus',
-        'bookingStatus', 'passportSubmitted', 'vaccineSubmitted', 'notes', 'createdAt', 'updatedAt'
+        'bookingStatus', 'passportSubmitted', 'vaccineSubmitted', 'notes',
+        'adPlatform', 'adCampaign', 'createdAt', 'updatedAt'
       ]) &&
       data.bookingRef is string && data.bookingRef.size() >= 4 && data.bookingRef.size() <= 40 &&
       data.userId is string && data.userId.size() >= 4 && data.userId.size() <= 128 &&
@@ -147,7 +151,9 @@ service cloud.firestore {
       data.passportSubmitted is bool &&
       data.vaccineSubmitted is bool &&
       (!('customerPhone' in data) || (data.customerPhone is string && data.customerPhone.size() <= 40)) &&
-      (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000));
+      (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000)) &&
+      (!('adPlatform' in data) || data.adPlatform in ['google_ads', 'whatsapp_ads', 'facebook_ads', 'tiktok_ads', 'direct']) &&
+      (!('adCampaign' in data) || (data.adCampaign is string && data.adCampaign.size() <= 120));
     }
 
     function isValidPayment(data) {
@@ -197,6 +203,25 @@ service cloud.firestore {
       data.passwordHash is string && data.passwordHash.size() >= 16 && data.passwordHash.size() <= 128 &&
       data.adminRouteSlug is string && data.adminRouteSlug.size() >= 3 && data.adminRouteSlug.size() <= 64 &&
       data.adminRouteSlug.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidAdEvent(data) {
+      return data.keys().hasAll(['sessionId', 'platform', 'eventType', 'hasClickId', 'createdAt']) &&
+      data.keys().hasOnly([
+        'sessionId', 'platform', 'eventType', 'utmSource', 'utmMedium',
+        'utmCampaign', 'landingPath', 'referrerHost', 'hasClickId', 'estimatedValueGbp', 'createdAt'
+      ]) &&
+      isValidId(data.sessionId) &&
+      data.sessionId.size() <= 64 &&
+      data.platform in ['google_ads', 'whatsapp_ads', 'facebook_ads', 'tiktok_ads', 'direct'] &&
+      data.eventType in ['visit', 'quote_lead', 'booking', 'phone_click', 'whatsapp_click'] &&
+      data.hasClickId is bool &&
+      (!('utmSource' in data) || (data.utmSource is string && data.utmSource.size() <= 80)) &&
+      (!('utmMedium' in data) || (data.utmMedium is string && data.utmMedium.size() <= 80)) &&
+      (!('utmCampaign' in data) || (data.utmCampaign is string && data.utmCampaign.size() <= 120)) &&
+      (!('landingPath' in data) || (data.landingPath is string && data.landingPath.size() <= 160)) &&
+      (!('referrerHost' in data) || (data.referrerHost is string && data.referrerHost.size() <= 120)) &&
+      (!('estimatedValueGbp' in data) || (data.estimatedValueGbp is number && data.estimatedValueGbp >= 0 && data.estimatedValueGbp <= 500000));
     }
 
     // --- Collection Rules ---
@@ -346,6 +371,16 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create, update: if isValidId(settingId) && isAdmin() && isValidAdminSettings(incoming());
       allow delete: if isValidId(settingId) && isAdmin();
+    }
+
+    // Ad Platform Attribution Events: Validated public/visitor create, Admin-only read/manage
+    match /adEvents/{eventId} {
+      allow get: if isValidId(eventId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(eventId) &&
+        isValidAdEvent(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update, delete: if isValidId(eventId) && isAdmin();
     }
 
     // Admins Directory: Strictly Admin only

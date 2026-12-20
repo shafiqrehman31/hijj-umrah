@@ -83,6 +83,7 @@ export interface TrustBox {
   title: string;
   actionLabel: string;
   actionType: 'atol' | 'reviews' | 'video';
+  logoUrl?: string;
 }
 
 export interface TrustSectionContent {
@@ -136,6 +137,7 @@ export interface VideoTestimonial {
   packageLabel: string;
   duration: string;
   thumbnailUrl: string;
+  videoUrl?: string;
   quoteSummary: string;
   fullTranscript: string;
 }
@@ -205,6 +207,18 @@ export interface ContactFooterContent {
   copyrightText: string;
 }
 
+export interface AdTrackingConfig {
+  googleAdsTagId: string;
+  facebookPixelId: string;
+  tiktokPixelId: string;
+  monthlyBudgets: {
+    google_ads: number;
+    whatsapp_ads: number;
+    facebook_ads: number;
+    tiktok_ads: number;
+  };
+}
+
 export interface SiteCmsData {
   hero: HeroContent;
   trustSection: TrustSectionContent;
@@ -249,6 +263,36 @@ export interface SiteCmsData {
   pages: {
     items: CmsPage[];
   };
+  adTracking?: AdTrackingConfig;
+}
+
+export type AdPlatform =
+  | 'google_ads'
+  | 'whatsapp_ads'
+  | 'facebook_ads'
+  | 'tiktok_ads'
+  | 'direct';
+
+export type AdEventType =
+  | 'visit'
+  | 'quote_lead'
+  | 'booking'
+  | 'phone_click'
+  | 'whatsapp_click';
+
+export interface AdEventRecord {
+  id: string;
+  sessionId: string;
+  platform: AdPlatform;
+  eventType: AdEventType;
+  utmSource?: string;
+  utmMedium?: string;
+  utmCampaign?: string;
+  landingPath?: string;
+  referrerHost?: string;
+  hasClickId: boolean;
+  estimatedValueGbp?: number;
+  createdAt?: unknown;
 }
 
 export interface QuoteRecord {
@@ -266,6 +310,8 @@ export interface QuoteRecord {
   emailTemplateBody?: string;
   userId?: string;
   adminNotes?: string;
+  adPlatform?: AdPlatform;
+  adCampaign?: string;
   createdAt?: unknown;
   updatedAt?: unknown;
 }
@@ -301,6 +347,8 @@ export interface BookingRecord {
   passportSubmitted: boolean;
   vaccineSubmitted: boolean;
   notes?: string;
+  adPlatform?: AdPlatform;
+  adCampaign?: string;
   createdAt?: unknown;
   updatedAt?: unknown;
 }

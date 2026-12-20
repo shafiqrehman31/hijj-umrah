@@ -10,7 +10,11 @@ import {
 } from 'lucide-react';
 import { useFirebase } from '../context/FirebaseContext';
 import { NavItem, NavSubItem } from '../types';
-import { buildWhatsAppUrl, trackPhoneCallConversion } from '../utils/contactUtils';
+import {
+  buildWhatsAppUrl,
+  trackPhoneCallConversion,
+  trackWhatsAppClick,
+} from '../utils/contactUtils';
 import { SocialIcons } from './SocialIcons';
 
 interface HeaderProps {
@@ -70,6 +74,7 @@ export const Header: React.FC<HeaderProps> = ({
               )}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => trackWhatsAppClick()}
               className="inline-flex items-center gap-1.5 hover:text-[#4ade80] transition-colors whitespace-nowrap"
             >
               <MessageCircle className="w-3.5 h-3.5 text-[#4ade80]" />
@@ -249,6 +254,7 @@ export const Header: React.FC<HeaderProps> = ({
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => trackWhatsAppClick()}
                   className="inline-flex items-center gap-1.5 text-[#166534] font-medium"
                 >
                   <MessageCircle className="w-3.5 h-3.5 text-[#166534]" />

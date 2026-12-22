@@ -6,6 +6,8 @@ import {
   BookOpen,
   CalendarCheck,
   Check,
+  ChevronLeft,
+  ChevronRight,
   FileText,
   Globe,
   Image as ImageIcon,
@@ -19,9 +21,11 @@ import {
   MessageSquareQuote,
   Package as PackageIcon,
   Phone,
+  PhoneCall,
   Plus,
   RefreshCw,
   Save,
+  Search,
   Send,
   ShieldCheck,
   Trash2,
@@ -51,6 +55,7 @@ import {
 } from '../types';
 
 import { AdminAdTracking } from './AdminAdTracking';
+import { AdminPhoneClicks } from './AdminPhoneClicks';
 import { AdminVideoManager } from './AdminVideoManager';
 import { AirlineLogo } from './AirlineLogo';
 import { AD_PLATFORM_LABELS } from '../utils/adAttribution';
@@ -64,6 +69,7 @@ interface AdminDashboardProps {
 type AdminTab =
   | 'overview'
   | 'ad-tracking'
+  | 'phone-clicks'
   | 'quotes'
   | 'bookings'
   | 'packages'
@@ -118,6 +124,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     saveSiteSection,
     saveNavigationConfig,
     updateQuoteStatus,
+    deleteQuote,
+    deleteQuotesBatch,
     updateBookingStatusAndNotify,
     sendAutomatedCustomerReminder,
     markAdminNotifRead,
@@ -125,6 +133,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     updateAdminCredentials,
     updateGlobalBrandAndDomain,
     updateContactDetails,
+    recordTestPhoneClick,
     seedDefaultsNow,
   } = useFirebase();
 
@@ -139,6 +148,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   // Package editor state
   const [editingPkg, setEditingPkg] = useState<TravelPackage | null>(null);
   const [selectedQuote, setSelectedQuote] = useState<QuoteRecord | null>(null);
+  const [quoteSearch, setQuoteSearch] = useState('');
+  const [quoteStatusFilter, setQuoteStatusFilter] = useState<'All' | QuoteRecord['status']>('All');
+  const [quotePage, setQuotePage] = useState(1);
+  const [quotePageSize, setQuotePageSize] = useState(10);
+  const [selectedQuoteIds, setSelectedQuoteIds] = useState<string[]>([]);
+  const [deleteConfirmQuotes, setDeleteConfirmQuotes] = useState<QuoteRecord[] | null>(null);
+  const [deletingQuotes, setDeletingQuotes] = useState(false);
   const [reminderTarget, setReminderTarget] = useState<BookingRecord | null>(null);
   const [reminderTitle, setReminderTitle] = useState('Visa Document Reminder');
   const [reminderMsg, setReminderMsg] = useState(
@@ -340,6 +356,83 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const unreadAdminAlerts = adminNotifications.filter((n) => !n.read).length;
   const totalRevenueGbp = adminBookings.reduce((sum, b) => sum + b.paidAmountGbp, 0);
   const openSlots = packages.reduce((sum, p) => sum + (p.availableSlots || 0), 0);
+  const totalPhoneClicks = adminAdEvents.filter((e) => e.eventType === 'phone_click').length;
+
+  // Filtered & paginated Quote Inquiries
+  const filteredQuotes = adminQuotes.filter((q) => {
+    if (quoteStatusFilter !== 'All' && q.status !== quoteStatusFilter) return false;
+    const term = quoteSearch.trim().toLowerCase();
+    if (!term) return true;
+    return (
+      q.fullName.toLowerCase().includes(term) ||
+      q.email.toLowerCase().includes(term) ||
+      q.phone.toLowerCase().includes(term) ||
+      q.departureAirport.toLowerCase().includes(term) ||
+      (q.adCampaign || '').toLowerCase().includes(term)
+    );
+  });
+  const totalQuotePages = Math.max(1, Math.ceil(filteredQuotes.length / quotePageSize));
+  const safeQuotePage = Math.min(quotePage, totalQuotePages);
+  const quoteStartIdx = (safeQuotePage - 1) * quotePageSize;
+  const paginatedQuotes = filteredQuotes.slice(quoteStartIdx, quoteStartIdx + quotePageSize);
+  const allOnPageSelected =
+    paginatedQuotes.length > 0 &&
+    paginatedQuotes.every((q) => selectedQuoteIds.includes(q.id));
+
+  const toggleQuoteSelect = (quoteId: string) => {
+    setSelectedQuoteIds((prev) =>
+      prev.includes(quoteId) ? prev.filter((id) => id !== quoteId) : [...prev, quoteId]
+    );
+  };
+
+  const toggleSelectAllQuotesOnPage = () => {
+    const pageIds = paginatedQuotes.map((q) => q.id);
+    if (allOnPageSelected) {
+      setSelectedQuoteIds((prev) => prev.filter((id) => !pageIds.includes(id)));
+    } else {
+      setSelectedQuoteIds((prev) => Array.from(new Set([...prev, ...pageIds])));
+    }
+  };
+
+  const handleConfirmDeleteQuotes = async () => {
+    if (!deleteConfirmQuotes || deleteConfirmQuotes.length === 0) return;
+    setDeletingQuotes(true);
+    try {
+      const idsToDelete = deleteConfirmQuotes.map((q) => q.id);
+      if (idsToDelete.length === 1) {
+        await deleteQuote(idsToDelete[0]);
+      } else {
+        await deleteQuotesBatch(idsToDelete);
+      }
+      setSelectedQuoteIds((prev) => prev.filter((id) => !idsToDelete.includes(id)));
+      if (selectedQuote && idsToDelete.includes(selectedQuote.id)) {
+        setSelectedQuote(null);
+      }
+      showToast(
+        idsToDelete.length === 1
+          ? 'Quote inquiry deleted.'
+          : `${idsToDelete.length} quote inquiries deleted.`
+      );
+      setDeleteConfirmQuotes(null);
+    } catch {
+      showToast('Failed to delete quote inquiry. Please try again.');
+    } finally {
+      setDeletingQuotes(false);
+    }
+  };
+
+  const quotePageNumbers: (number | 'ellipsis')[] = [];
+  for (let p = 1; p <= totalQuotePages; p++) {
+    if (
+      p === 1 ||
+      p === totalQuotePages ||
+      Math.abs(p - safeQuotePage) <= 1
+    ) {
+      quotePageNumbers.push(p);
+    } else if (quotePageNumbers[quotePageNumbers.length - 1] !== 'ellipsis') {
+      quotePageNumbers.push('ellipsis');
+    }
+  }
 
   const openNewPackage = () => {
     setEditingPkg({
@@ -419,6 +512,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               [
                 { id: 'overview', label: 'Overview & Alerts', icon: LayoutDashboard, badge: unreadAdminAlerts },
                 { id: 'ad-tracking', label: 'Ad Tracking & ROI', icon: BarChart3, badge: adminAdEvents.length },
+                { id: 'phone-clicks', label: 'Phone Clicks', icon: PhoneCall, badge: totalPhoneClicks },
                 { id: 'quotes', label: 'Quote Inquiries', icon: MessageSquareQuote, badge: adminQuotes.filter((q) => q.status === 'New').length },
                 { id: 'bookings', label: 'Bookings & Visa Desk', icon: CalendarCheck, badge: adminBookings.length },
                 { id: 'packages', label: 'Packages Manager', icon: PackageIcon },
@@ -517,6 +611,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <h2 className="font-display text-3xl font-semibold text-slate-900">
               {activeTab === 'overview' && 'Operations Overview & Real-Time Alerts'}
               {activeTab === 'ad-tracking' && 'Ad Platforms Analytics (Google, WhatsApp, Facebook & TikTok)'}
+              {activeTab === 'phone-clicks' && 'Phone Clicks Tracking & Google Ads Diagnostics'}
               {activeTab === 'quotes' && 'Hero Quote Form Inquiries'}
               {activeTab === 'bookings' && 'Customer Bookings & Automated Reminders'}
               {activeTab === 'packages' && 'Hajj & Umrah Packages Manager'}
@@ -548,7 +643,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         {/* 1. OVERVIEW */}
         {activeTab === 'overview' && (
           <div className="space-y-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
               <div className="bg-white border border-stone-200 rounded-xl p-5">
                 <p className="text-xs text-slate-500 mb-1">Quote Inquiries</p>
                 <p className="font-mono-num text-3xl font-bold text-slate-900">
@@ -561,6 +656,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   {adminBookings.length}
                 </p>
               </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab('phone-clicks')}
+                className="bg-white border border-stone-200 hover:border-[#0B3B2E] rounded-xl p-5 text-left transition-colors cursor-pointer"
+              >
+                <p className="text-xs text-slate-500 mb-1">Phone Clicks</p>
+                <p className="font-mono-num text-3xl font-bold text-[#0B3B2E]">
+                  {totalPhoneClicks}
+                </p>
+                <p className="text-[11px] text-[#9A7414] font-medium mt-0.5">
+                  View log &amp; tags →
+                </p>
+              </button>
               <div className="bg-white border border-stone-200 rounded-xl p-5">
                 <p className="text-xs text-slate-500 mb-1">Mock Payments Recorded</p>
                 <p className="font-mono-num text-3xl font-bold text-slate-900">
@@ -649,81 +757,323 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           />
         )}
 
+        {/* 1C. PHONE CLICKS TRACKING */}
+        {activeTab === 'phone-clicks' && (
+          <AdminPhoneClicks
+            adEvents={adminAdEvents}
+            phoneNumber={siteContent.contact.phone || '0203 642 3999'}
+            onSendTestClick={recordTestPhoneClick}
+            onToast={showToast}
+          />
+        )}
+
         {/* 2. QUOTES */}
         {activeTab === 'quotes' && (
           <div className="space-y-4">
+            {/* Search, Filter, Page Size & Bulk Delete Toolbar */}
+            <div className="bg-white border border-stone-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[240px]">
+                <div className="relative flex-1 min-w-[200px] max-w-sm">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={quoteSearch}
+                    onChange={(e) => {
+                      setQuoteSearch(e.target.value);
+                      setQuotePage(1);
+                    }}
+                    placeholder="Search name, email, phone, airport..."
+                    className="w-full pl-9 pr-3 py-2 rounded-lg border border-stone-300 text-xs bg-white focus:outline-none focus:border-[#0B3B2E]"
+                  />
+                </div>
+                <select
+                  value={quoteStatusFilter}
+                  onChange={(e) => {
+                    setQuoteStatusFilter(e.target.value as 'All' | QuoteRecord['status']);
+                    setQuotePage(1);
+                  }}
+                  className="px-3 py-2 rounded-lg border border-stone-300 text-xs bg-white text-slate-700"
+                >
+                  <option value="All">All Statuses</option>
+                  <option value="New">New</option>
+                  <option value="Contacted">Contacted</option>
+                  <option value="Quoted">Quoted</option>
+                  <option value="Converted">Converted</option>
+                </select>
+                <select
+                  value={quotePageSize}
+                  onChange={(e) => {
+                    setQuotePageSize(Number(e.target.value));
+                    setQuotePage(1);
+                  }}
+                  className="px-3 py-2 rounded-lg border border-stone-300 text-xs bg-white text-slate-700"
+                >
+                  <option value={10}>10 per page</option>
+                  <option value={25}>25 per page</option>
+                  <option value={50}>50 per page</option>
+                </select>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {selectedQuoteIds.length > 0 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedQuoteIds([])}
+                      className="px-3 py-2 rounded-lg border border-stone-300 text-xs font-medium text-slate-600 hover:bg-stone-50 cursor-pointer"
+                    >
+                      Clear ({selectedQuoteIds.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const targets = adminQuotes.filter((q) =>
+                          selectedQuoteIds.includes(q.id)
+                        );
+                        if (targets.length > 0) setDeleteConfirmQuotes(targets);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete Selected ({selectedQuoteIds.length})</span>
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+
             <div className="bg-white border border-stone-200 rounded-xl overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead className="bg-[#FAFAF8] border-b border-stone-200 text-xs text-slate-500">
                   <tr>
+                    <th className="px-4 py-3 w-10">
+                      <input
+                        type="checkbox"
+                        checked={allOnPageSelected}
+                        onChange={toggleSelectAllQuotesOnPage}
+                        aria-label="Select all inquiries on this page"
+                        className="rounded border-stone-300 accent-[#0B3B2E] cursor-pointer"
+                      />
+                    </th>
                     <th className="px-4 py-3 font-semibold">Pilgrim</th>
                     <th className="px-4 py-3 font-semibold">Airport &amp; Date</th>
                     <th className="px-4 py-3 font-semibold">Party</th>
                     <th className="px-4 py-3 font-semibold">Status</th>
-                    <th className="px-4 py-3 font-semibold text-right">Email Preview</th>
+                    <th className="px-4 py-3 font-semibold text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-stone-100">
-                  {adminQuotes.length === 0 ? (
+                  {filteredQuotes.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
-                        No quote inquiries submitted yet.
+                      <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
+                        {adminQuotes.length === 0
+                          ? 'No quote inquiries submitted yet.'
+                          : 'No quote inquiries match your search or status filter.'}
                       </td>
                     </tr>
                   ) : (
-                    adminQuotes.map((q) => (
-                      <tr key={q.id} className="hover:bg-stone-50/70">
-                        <td className="px-4 py-3.5">
-                          <p className="font-semibold text-slate-900">{q.fullName}</p>
-                          <p className="text-xs text-slate-500">
-                            {q.email} · {q.phone}
-                          </p>
-                          {q.adPlatform && (
-                            <p className="text-[11px] font-medium text-[#0B3B2E] mt-0.5">
-                              Source: {AD_PLATFORM_LABELS[q.adPlatform]}
-                              {q.adCampaign ? ` · ${q.adCampaign}` : ''}
+                    paginatedQuotes.map((q) => {
+                      const isChecked = selectedQuoteIds.includes(q.id);
+                      return (
+                        <tr
+                          key={q.id}
+                          className={`hover:bg-stone-50/70 ${isChecked ? 'bg-emerald-50/40' : ''}`}
+                        >
+                          <td className="px-4 py-3.5">
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={() => toggleQuoteSelect(q.id)}
+                              aria-label={`Select inquiry from ${q.fullName}`}
+                              className="rounded border-stone-300 accent-[#0B3B2E] cursor-pointer"
+                            />
+                          </td>
+                          <td className="px-4 py-3.5">
+                            <p className="font-semibold text-slate-900">{q.fullName}</p>
+                            <p className="text-xs text-slate-500">
+                              {q.email} · {q.phone}
                             </p>
-                          )}
-                        </td>
-                        <td className="px-4 py-3.5 text-xs text-slate-700">
-                          <p>{q.departureAirport}</p>
-                          <p className="font-mono-num text-slate-500">{q.departureDate}</p>
-                        </td>
-                        <td className="px-4 py-3.5 font-mono-num text-xs text-slate-700">
-                          {q.adults}A / {q.children}C / {q.infants}I
-                        </td>
-                        <td className="px-4 py-3.5">
-                          <select
-                            value={q.status}
-                            onChange={(e) =>
-                              updateQuoteStatus(
-                                q.id,
-                                e.target.value as QuoteRecord['status']
-                              )
-                            }
-                            className="px-2.5 py-1 rounded border border-stone-300 text-xs bg-white"
-                          >
-                            <option value="New">New</option>
-                            <option value="Contacted">Contacted</option>
-                            <option value="Quoted">Quoted</option>
-                            <option value="Converted">Converted</option>
-                          </select>
-                        </td>
-                        <td className="px-4 py-3.5 text-right">
-                          <button
-                            type="button"
-                            onClick={() => setSelectedQuote(q)}
-                            className="px-3 py-1 rounded-lg border border-stone-300 text-xs font-medium hover:bg-stone-50 cursor-pointer"
-                          >
-                            View Email Sent
-                          </button>
-                        </td>
-                      </tr>
-                    ))
+                            {q.adPlatform && (
+                              <p className="text-[11px] font-medium text-[#0B3B2E] mt-0.5">
+                                Source: {AD_PLATFORM_LABELS[q.adPlatform]}
+                                {q.adCampaign ? ` · ${q.adCampaign}` : ''}
+                              </p>
+                            )}
+                          </td>
+                          <td className="px-4 py-3.5 text-xs text-slate-700">
+                            <p>{q.departureAirport}</p>
+                            <p className="font-mono-num text-slate-500">{q.departureDate}</p>
+                          </td>
+                          <td className="px-4 py-3.5 font-mono-num text-xs text-slate-700">
+                            {q.adults}A / {q.children}C / {q.infants}I
+                          </td>
+                          <td className="px-4 py-3.5">
+                            <select
+                              value={q.status}
+                              onChange={(e) =>
+                                updateQuoteStatus(
+                                  q.id,
+                                  e.target.value as QuoteRecord['status']
+                                )
+                              }
+                              className="px-2.5 py-1 rounded border border-stone-300 text-xs bg-white"
+                            >
+                              <option value="New">New</option>
+                              <option value="Contacted">Contacted</option>
+                              <option value="Quoted">Quoted</option>
+                              <option value="Converted">Converted</option>
+                            </select>
+                          </td>
+                          <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                            <div className="inline-flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setSelectedQuote(q)}
+                                className="px-3 py-1 rounded-lg border border-stone-300 text-xs font-medium hover:bg-stone-50 cursor-pointer"
+                              >
+                                View Email Sent
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setDeleteConfirmQuotes([q])}
+                                title="Delete quote inquiry"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-red-200 bg-red-50/70 hover:bg-red-100 text-red-700 text-xs font-medium cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>Delete</span>
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
                   )}
                 </tbody>
               </table>
             </div>
+
+            {/* Pagination Footer */}
+            {filteredQuotes.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-3 px-1 text-xs text-slate-600">
+                <p className="font-mono-num">
+                  Showing {quoteStartIdx + 1}–
+                  {Math.min(quoteStartIdx + quotePageSize, filteredQuotes.length)} of{' '}
+                  {filteredQuotes.length} inquiries
+                  {filteredQuotes.length !== adminQuotes.length
+                    ? ` (filtered from ${adminQuotes.length} total)`
+                    : ''}
+                </p>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={safeQuotePage <= 1}
+                    onClick={() => setQuotePage((p) => Math.max(1, p - 1))}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white hover:bg-stone-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer font-medium"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                    <span>Prev</span>
+                  </button>
+
+                  {quotePageNumbers.map((item, idx) =>
+                    item === 'ellipsis' ? (
+                      <span key={`el-${idx}`} className="px-1.5 text-slate-400">
+                        …
+                      </span>
+                    ) : (
+                      <button
+                        key={item}
+                        type="button"
+                        onClick={() => setQuotePage(item)}
+                        className={`min-w-[32px] px-2 py-1.5 rounded-lg border font-mono-num text-xs font-semibold cursor-pointer ${
+                          safeQuotePage === item
+                            ? 'bg-[#0B3B2E] text-white border-[#0B3B2E]'
+                            : 'bg-white text-slate-700 border-stone-300 hover:bg-stone-50'
+                        }`}
+                      >
+                        {item}
+                      </button>
+                    )
+                  )}
+
+                  <button
+                    type="button"
+                    disabled={safeQuotePage >= totalQuotePages}
+                    onClick={() => setQuotePage((p) => Math.min(totalQuotePages, p + 1))}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white hover:bg-stone-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer font-medium"
+                  >
+                    <span>Next</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* In-Page Delete Confirmation Modal */}
+            {deleteConfirmQuotes && (
+              <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+                <div className="bg-white border border-stone-200 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
+                  <div className="flex items-start gap-3">
+                    <div className="w-9 h-9 rounded-full bg-red-50 border border-red-200 flex items-center justify-center shrink-0">
+                      <Trash2 className="w-4 h-4 text-red-600" />
+                    </div>
+                    <div>
+                      <h4 className="font-semibold text-slate-900 text-base">
+                        Delete{' '}
+                        {deleteConfirmQuotes.length === 1
+                          ? 'Quote Inquiry?'
+                          : `${deleteConfirmQuotes.length} Quote Inquiries?`}
+                      </h4>
+                      <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                        {deleteConfirmQuotes.length === 1 ? (
+                          <>
+                            This will permanently delete the inquiry from{' '}
+                            <strong className="text-slate-900">
+                              {deleteConfirmQuotes[0].fullName}
+                            </strong>{' '}
+                            ({deleteConfirmQuotes[0].email}). This action cannot be undone.
+                          </>
+                        ) : (
+                          <>
+                            This will permanently delete{' '}
+                            <strong className="text-slate-900">
+                              {deleteConfirmQuotes.length} selected inquiries
+                            </strong>{' '}
+                            from the database. This action cannot be undone.
+                          </>
+                        )}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-stone-100">
+                    <button
+                      type="button"
+                      disabled={deletingQuotes}
+                      onClick={() => setDeleteConfirmQuotes(null)}
+                      className="px-4 py-2 rounded-lg border border-stone-300 text-xs font-medium text-slate-700 hover:bg-stone-50 cursor-pointer disabled:opacity-50"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={deletingQuotes}
+                      onClick={handleConfirmDeleteQuotes}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>
+                        {deletingQuotes
+                          ? 'Deleting...'
+                          : deleteConfirmQuotes.length === 1
+                          ? 'Yes, Delete Record'
+                          : `Yes, Delete ${deleteConfirmQuotes.length} Records`}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {selectedQuote && (
               <div className="bg-white border border-[#0B3B2E] rounded-xl p-6 space-y-3">

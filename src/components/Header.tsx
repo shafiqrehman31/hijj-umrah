@@ -61,7 +61,7 @@ export const Header: React.FC<HeaderProps> = ({
           <div className="flex items-center gap-5">
             <a
               href={`tel:${siteContent.contact.phone.replace(/\s+/g, '')}`}
-              onClick={() => trackPhoneCallConversion()}
+              onClick={() => trackPhoneCallConversion('Header Top Bar')}
               className="inline-flex items-center gap-1.5 hover:text-[#E5C158] transition-colors whitespace-nowrap font-mono-num"
             >
               <Phone className="w-3.5 h-3.5 text-[#C59B27]" />
@@ -74,7 +74,7 @@ export const Header: React.FC<HeaderProps> = ({
               )}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => trackWhatsAppClick()}
+              onClick={() => trackWhatsAppClick('Header Top Bar')}
               className="inline-flex items-center gap-1.5 hover:text-[#4ade80] transition-colors whitespace-nowrap"
             >
               <MessageCircle className="w-3.5 h-3.5 text-[#4ade80]" />
@@ -241,7 +241,7 @@ export const Header: React.FC<HeaderProps> = ({
               <div className="flex flex-wrap gap-3">
                 <a
                   href={`tel:${siteContent.contact.phone.replace(/\s+/g, '')}`}
-                  onClick={() => trackPhoneCallConversion()}
+                  onClick={() => trackPhoneCallConversion('Header Mobile Drawer')}
                   className="inline-flex items-center gap-1.5 font-mono-num text-[#0B3B2E] font-medium"
                 >
                   <Phone className="w-3.5 h-3.5 text-[#C59B27]" />
@@ -254,7 +254,7 @@ export const Header: React.FC<HeaderProps> = ({
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={() => trackWhatsAppClick()}
+                  onClick={() => trackWhatsAppClick('Header Mobile Drawer')}
                   className="inline-flex items-center gap-1.5 text-[#166534] font-medium"
                 >
                   <MessageCircle className="w-3.5 h-3.5 text-[#166534]" />

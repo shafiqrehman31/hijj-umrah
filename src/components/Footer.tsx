@@ -72,7 +72,7 @@ export const Footer: React.FC<FooterProps> = ({ onAction }) => {
             </button>
             <a
               href={`tel:${cleanPhone}`}
-              onClick={() => trackPhoneCallConversion()}
+              onClick={() => trackPhoneCallConversion('Footer CTA Bar')}
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs sm:text-sm font-semibold font-mono-num transition-colors"
             >
               <Phone className="w-4 h-4 text-[#E5C158]" />
@@ -82,7 +82,7 @@ export const Footer: React.FC<FooterProps> = ({ onAction }) => {
               href={waUrl}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => trackWhatsAppClick()}
+              onClick={() => trackWhatsAppClick('Footer CTA Bar')}
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#15803d]/35 hover:bg-[#15803d]/55 border border-[#4ade80]/35 text-white text-xs sm:text-sm font-semibold transition-colors"
             >
               <MessageCircle className="w-4 h-4 text-[#4ade80]" />
@@ -309,7 +309,7 @@ export const Footer: React.FC<FooterProps> = ({ onAction }) => {
               <li>
                 <a
                   href={`tel:${cleanPhone}`}
-                  onClick={() => trackPhoneCallConversion()}
+                  onClick={() => trackPhoneCallConversion('Footer Contact List')}
                   className="flex items-center gap-2.5 hover:text-white font-mono-num"
                 >
                   <Phone className="w-4 h-4 text-[#C59B27] shrink-0" />
@@ -321,7 +321,7 @@ export const Footer: React.FC<FooterProps> = ({ onAction }) => {
                   href={waUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={() => trackWhatsAppClick()}
+                  onClick={() => trackWhatsAppClick('Footer Contact List')}
                   className="flex items-center gap-2.5 hover:text-[#4ade80] font-mono-num"
                 >
                   <MessageCircle className="w-4 h-4 text-[#4ade80] shrink-0" />

@@ -209,7 +209,7 @@ service cloud.firestore {
       return data.keys().hasAll(['sessionId', 'platform', 'eventType', 'hasClickId', 'createdAt']) &&
       data.keys().hasOnly([
         'sessionId', 'platform', 'eventType', 'utmSource', 'utmMedium',
-        'utmCampaign', 'landingPath', 'referrerHost', 'hasClickId', 'estimatedValueGbp', 'createdAt'
+        'utmCampaign', 'landingPath', 'referrerHost', 'clickLocation', 'hasClickId', 'estimatedValueGbp', 'createdAt'
       ]) &&
       isValidId(data.sessionId) &&
       data.sessionId.size() <= 64 &&
@@ -221,6 +221,7 @@ service cloud.firestore {
       (!('utmCampaign' in data) || (data.utmCampaign is string && data.utmCampaign.size() <= 120)) &&
       (!('landingPath' in data) || (data.landingPath is string && data.landingPath.size() <= 160)) &&
       (!('referrerHost' in data) || (data.referrerHost is string && data.referrerHost.size() <= 120)) &&
+      (!('clickLocation' in data) || (data.clickLocation is string && data.clickLocation.size() <= 80)) &&
       (!('estimatedValueGbp' in data) || (data.estimatedValueGbp is number && data.estimatedValueGbp >= 0 && data.estimatedValueGbp <= 500000));
     }
 

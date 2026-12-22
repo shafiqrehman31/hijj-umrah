@@ -290,6 +290,7 @@ export interface AdEventRecord {
   utmCampaign?: string;
   landingPath?: string;
   referrerHost?: string;
+  clickLocation?: string;
   hasClickId: boolean;
   estimatedValueGbp?: number;
   createdAt?: unknown;

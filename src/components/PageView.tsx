@@ -388,7 +388,7 @@ export const PageView: React.FC<PageViewProps> = ({
               <div className="space-y-3 text-sm pt-2 border-t border-white/15">
                 <a
                   href={`tel:${cleanPhone}`}
-                  onClick={() => trackPhoneCallConversion()}
+                  onClick={() => trackPhoneCallConversion('Page Sidebar Link')}
                   className="flex items-center gap-2.5 text-white hover:text-[#E5C158] font-mono-num"
                 >
                   <Phone className="w-4 h-4 text-[#E5C158] shrink-0" />
@@ -398,7 +398,7 @@ export const PageView: React.FC<PageViewProps> = ({
                   href={waUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={() => trackWhatsAppClick()}
+                  onClick={() => trackWhatsAppClick('Page Sidebar Link')}
                   className="flex items-center gap-2.5 text-stone-200 hover:text-[#4ade80] font-mono-num"
                 >
                   <MessageCircle className="w-4 h-4 text-[#4ade80] shrink-0" />
@@ -420,7 +420,7 @@ export const PageView: React.FC<PageViewProps> = ({
               <div className="grid grid-cols-2 gap-2.5 pt-2">
                 <a
                   href={`tel:${cleanPhone}`}
-                  onClick={() => trackPhoneCallConversion()}
+                  onClick={() => trackPhoneCallConversion('Page Sidebar Call Button')}
                   className="px-3 py-2.5 rounded-lg bg-[#C59B27] hover:bg-[#d7ac35] text-[#081A14] text-xs font-bold text-center"
                 >
                   Call Now
@@ -429,7 +429,7 @@ export const PageView: React.FC<PageViewProps> = ({
                   href={waUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={() => trackWhatsAppClick()}
+                  onClick={() => trackWhatsAppClick('Page Sidebar WhatsApp Button')}
                   className="px-3 py-2.5 rounded-lg bg-white/12 hover:bg-white/20 border border-white/20 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5"
                 >
                   <MessageCircle className="w-3.5 h-3.5" />

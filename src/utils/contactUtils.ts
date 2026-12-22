@@ -32,8 +32,9 @@ export function buildWhatsAppUrl(rawNumber: string, message?: string): string {
 /**
  * Fires Google Ads phone click conversion + Meta/TikTok Contact pixels + Firestore adEvents.
  */
-export function trackPhoneCallConversion(): void {
+export function trackPhoneCallConversion(sourceLocation?: string): void {
   if (typeof window === 'undefined') return;
+  const cleanLocation = (sourceLocation || 'Website Phone Link').trim().slice(0, 80);
   const win = window as unknown as {
     dataLayer?: unknown[];
     gtag?: (...args: unknown[]) => void;
@@ -42,22 +43,26 @@ export function trackPhoneCallConversion(): void {
   if (typeof win.gtag === 'function') {
     win.gtag('event', 'conversion', {
       send_to: 'AW-18607195092/8QLUCJnTv84dENSHzahF',
-    });
-  } else {
-    win.dataLayer.push({
-      event: 'conversion',
-      send_to: 'AW-18607195092/8QLUCJnTv84dENSHzahF',
+      value: 1.0,
+      currency: 'GBP',
     });
   }
-  firePlatformConversionPixels('phone_click');
+  win.dataLayer.push({
+    event: 'phone_click',
+    send_to: 'AW-18607195092/8QLUCJnTv84dENSHzahF',
+    phone_number: '0203 642 3999',
+    click_location: cleanLocation,
+  });
+  firePlatformConversionPixels('phone_click', undefined, cleanLocation);
 }
 
 /**
  * Fires Meta/TikTok Contact pixels + Firestore adEvents when a visitor clicks a WhatsApp CTA.
  */
-export function trackWhatsAppClick(): void {
+export function trackWhatsAppClick(sourceLocation?: string): void {
   if (typeof window === 'undefined') return;
-  firePlatformConversionPixels('whatsapp_click');
+  const cleanLocation = (sourceLocation || 'Website WhatsApp Link').trim().slice(0, 80);
+  firePlatformConversionPixels('whatsapp_click', undefined, cleanLocation);
 }
 
 /**

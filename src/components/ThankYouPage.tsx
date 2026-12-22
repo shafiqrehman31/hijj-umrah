@@ -384,7 +384,7 @@ export const ThankYouPage: React.FC<ThankYouPageProps> = ({
               <div className="space-y-2.5 pt-2 border-t border-white/15 text-sm">
                 <a
                   href={`tel:${cleanPhone}`}
-                  onClick={() => trackPhoneCallConversion()}
+                  onClick={() => trackPhoneCallConversion('Thank You Page Link')}
                   className="flex items-center gap-2.5 hover:text-[#E5C158] font-mono-num"
                 >
                   <Phone className="w-4 h-4 text-[#E5C158] shrink-0" />
@@ -394,7 +394,7 @@ export const ThankYouPage: React.FC<ThankYouPageProps> = ({
                   href={waUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={() => trackWhatsAppClick()}
+                  onClick={() => trackWhatsAppClick('Thank You Page Link')}
                   className="flex items-center gap-2.5 hover:text-[#4ade80] font-mono-num"
                 >
                   <MessageCircle className="w-4 h-4 text-[#4ade80] shrink-0" />
@@ -412,7 +412,7 @@ export const ThankYouPage: React.FC<ThankYouPageProps> = ({
               <div className="grid grid-cols-2 gap-2.5 pt-2">
                 <a
                   href={`tel:${cleanPhone}`}
-                  onClick={() => trackPhoneCallConversion()}
+                  onClick={() => trackPhoneCallConversion('Thank You Call Button')}
                   className="py-2.5 px-3 rounded-lg bg-[#C59B27] hover:bg-[#d8ad37] text-[#081A14] text-xs font-bold text-center"
                 >
                   Call UK Desk
@@ -421,7 +421,7 @@ export const ThankYouPage: React.FC<ThankYouPageProps> = ({
                   href={waUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={() => trackWhatsAppClick()}
+                  onClick={() => trackWhatsAppClick('Thank You WhatsApp Button')}
                   className="py-2.5 px-3 rounded-lg bg-white/12 hover:bg-white/20 border border-white/20 text-white text-xs font-semibold text-center"
                 >
                   WhatsApp Us

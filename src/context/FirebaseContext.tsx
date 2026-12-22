@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   User,
   onAuthStateChanged,
@@ -161,6 +161,8 @@ interface FirebaseContextValue {
     status: QuoteRecord['status'],
     adminNotes?: string
   ) => Promise<void>;
+  deleteQuote: (quoteId: string) => Promise<void>;
+  deleteQuotesBatch: (quoteIds: string[]) => Promise<void>;
   updateBookingStatusAndNotify: (
     booking: BookingRecord,
     newStatus: BookingStatus,
@@ -187,6 +189,7 @@ interface FirebaseContextValue {
     syncEmailAndSocials?: boolean
   ) => Promise<void>;
   updateContactDetails: (nextContact: SiteCmsData['contact']) => Promise<void>;
+  recordTestPhoneClick: () => Promise<void>;
   seedDefaultsNow: () => Promise<void>;
 }
 
@@ -531,28 +534,41 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   }, [siteContent.adTracking]);
 
+  const adminRouteSlugRef = useRef<string>(navigation.adminRouteSlug || 'admin');
+  useEffect(() => {
+    adminRouteSlugRef.current = navigation.adminRouteSlug || 'admin';
+  }, [navigation.adminRouteSlug]);
+
+  const lastClickEventAtRef = useRef<Record<string, number>>({});
+
   const recordAdEvent = async (
     eventType: AdEventType,
-    estimatedValueGbp?: number
+    estimatedValueGbp?: number,
+    clickLocation?: string,
+    allowFromAdmin?: boolean
   ): Promise<void> => {
     if (typeof window === 'undefined') return;
-    const hash = window.location.hash.replace(/^#/, '').toLowerCase();
-    const adminSlug = (navigation.adminRouteSlug || 'admin').toLowerCase();
-    if (hash === adminSlug || hash === 'admin') return;
+    if (!allowFromAdmin) {
+      const hash = window.location.hash.replace(/^#/, '').toLowerCase();
+      const adminSlug = (adminRouteSlugRef.current || 'admin').toLowerCase();
+      if (hash === adminSlug || hash === 'admin') return;
+    }
 
-    // Deduplicate visits and clicks once per session to keep metrics clean & protect Firestore quota
-    if (
-      eventType === 'visit' ||
-      eventType === 'phone_click' ||
-      eventType === 'whatsapp_click'
-    ) {
-      const dedupeKey = `hidayah_ad_evt_${eventType}_v1`;
+    // Only deduplicate page visits once per session; record EVERY phone/WhatsApp click
+    // (guarded only by a 1.2s anti-double-tap debounce so accidental double-fires don't duplicate).
+    if (eventType === 'visit') {
+      const dedupeKey = 'hidayah_ad_evt_visit_v1';
       try {
         if (window.sessionStorage.getItem(dedupeKey)) return;
         window.sessionStorage.setItem(dedupeKey, '1');
       } catch {
         // Proceed if sessionStorage is restricted
       }
+    } else if (eventType === 'phone_click' || eventType === 'whatsapp_click') {
+      const now = Date.now();
+      const lastAt = lastClickEventAtRef.current[eventType] || 0;
+      if (!allowFromAdmin && now - lastAt < 1200) return;
+      lastClickEventAtRef.current[eventType] = now;
     }
 
     const attr = resolveVisitorAttribution();
@@ -572,6 +588,10 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       createdAt: serverTimestamp(),
     };
 
+    if (clickLocation && clickLocation.trim()) {
+      payload.clickLocation = clickLocation.trim().slice(0, 80);
+    }
+
     if (
       typeof estimatedValueGbp === 'number' &&
       Number.isFinite(estimatedValueGbp) &&
@@ -590,9 +610,31 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   };
 
+  const recordTestPhoneClick = async (): Promise<void> => {
+    const win = window as unknown as {
+      dataLayer?: unknown[];
+      gtag?: (...args: unknown[]) => void;
+    };
+    win.dataLayer = win.dataLayer || [];
+    if (typeof win.gtag === 'function') {
+      win.gtag('event', 'conversion', {
+        send_to: 'AW-18607195092/8QLUCJnTv84dENSHzahF',
+        value: 1.0,
+        currency: 'GBP',
+      });
+    }
+    win.dataLayer.push({
+      event: 'phone_click',
+      send_to: 'AW-18607195092/8QLUCJnTv84dENSHzahF',
+      phone_number: '0203 642 3999',
+      click_location: 'Admin Test Verification',
+    });
+    await recordAdEvent('phone_click', undefined, 'Admin Test Verification', true);
+  };
+
   useEffect(() => {
-    registerAdEventRecorder((eventType, estimatedValueGbp) => {
-      void recordAdEvent(eventType, estimatedValueGbp);
+    registerAdEventRecorder((eventType, estimatedValueGbp, clickLocation) => {
+      void recordAdEvent(eventType, estimatedValueGbp, clickLocation);
     });
     void recordAdEvent('visit');
     return () => registerAdEventRecorder(null);
@@ -1187,6 +1229,31 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   };
 
+  const deleteQuote = async (quoteId: string) => {
+    try {
+      await deleteDoc(doc(db, 'quotes', quoteId));
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, `quotes/${quoteId}`);
+    }
+  };
+
+  const deleteQuotesBatch = async (quoteIds: string[]) => {
+    if (quoteIds.length === 0) return;
+    try {
+      // Firestore batches support up to 500 operations; chunk safely at 400
+      for (let i = 0; i < quoteIds.length; i += 400) {
+        const chunk = quoteIds.slice(i, i + 400);
+        const batch = writeBatch(db);
+        chunk.forEach((id) => {
+          batch.delete(doc(db, 'quotes', id));
+        });
+        await batch.commit();
+      }
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, 'quotes/batch');
+    }
+  };
+
   const updateBookingStatusAndNotify = async (
     booking: BookingRecord,
     newStatus: BookingStatus,
@@ -1437,6 +1504,8 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         saveSiteSection,
         saveNavigationConfig,
         updateQuoteStatus,
+        deleteQuote,
+        deleteQuotesBatch,
         updateBookingStatusAndNotify,
         sendAutomatedCustomerReminder,
         markAdminNotifRead,
@@ -1444,6 +1513,7 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         updateAdminCredentials,
         updateGlobalBrandAndDomain,
         updateContactDetails,
+        recordTestPhoneClick,
         seedDefaultsNow,
       }}
     >

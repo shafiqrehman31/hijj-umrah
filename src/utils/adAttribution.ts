@@ -24,11 +24,14 @@ const SESSION_ID_KEY = 'hidayah_ad_session_id_v1';
 const ATTRIBUTION_KEY = 'hidayah_ad_attribution_v1';
 const ATTRIBUTION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
-let adEventRecorder: ((eventType: AdEventType, estimatedValueGbp?: number) => void) | null =
-  null;
+let adEventRecorder:
+  | ((eventType: AdEventType, estimatedValueGbp?: number, clickLocation?: string) => void)
+  | null = null;
 
 export function registerAdEventRecorder(
-  recorder: ((eventType: AdEventType, estimatedValueGbp?: number) => void) | null
+  recorder:
+    | ((eventType: AdEventType, estimatedValueGbp?: number, clickLocation?: string) => void)
+    | null
 ): void {
   adEventRecorder = recorder;
 }
@@ -331,7 +334,8 @@ export function initAdPixels(config?: AdTrackingConfig): void {
 
 export function firePlatformConversionPixels(
   eventType: AdEventType,
-  estimatedValueGbp?: number
+  estimatedValueGbp?: number,
+  clickLocation?: string
 ): void {
   if (typeof window === 'undefined') return;
   const win = window as unknown as {
@@ -340,8 +344,10 @@ export function firePlatformConversionPixels(
     dataLayer?: unknown[];
   };
 
+  const cleanLocation = clickLocation ? clickLocation.trim().slice(0, 80) : undefined;
+
   // Notify registered Firestore ad-event logger
-  adEventRecorder?.(eventType, estimatedValueGbp);
+  adEventRecorder?.(eventType, estimatedValueGbp, cleanLocation);
 
   // Fire Meta / Facebook Pixel conversion event
   if (typeof win.fbq === 'function') {
@@ -357,7 +363,7 @@ export function firePlatformConversionPixels(
       });
     } else if (eventType === 'phone_click' || eventType === 'whatsapp_click') {
       win.fbq('track', 'Contact', {
-        content_name: eventType,
+        content_name: cleanLocation ? `${eventType}: ${cleanLocation}` : eventType,
       });
     }
   }
@@ -376,7 +382,7 @@ export function firePlatformConversionPixels(
       });
     } else if (eventType === 'phone_click' || eventType === 'whatsapp_click') {
       win.ttq.track('Contact', {
-        content_name: eventType,
+        content_name: cleanLocation ? `${eventType}: ${cleanLocation}` : eventType,
       });
     }
   }
@@ -388,6 +394,7 @@ export function firePlatformConversionPixels(
       event: `hidayah_${eventType}`,
       ad_platform: resolveVisitorAttribution().platform,
       value_gbp: estimatedValueGbp || 0,
+      ...(cleanLocation ? { click_location: cleanLocation } : {}),
     });
   }
 }

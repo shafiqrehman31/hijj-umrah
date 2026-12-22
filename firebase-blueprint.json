@@ -235,6 +235,7 @@
         "utmCampaign": { "type": "string", "maxLength": 120 },
         "landingPath": { "type": "string", "maxLength": 160 },
         "referrerHost": { "type": "string", "maxLength": 120 },
+        "clickLocation": { "type": "string", "maxLength": 80 },
         "hasClickId": { "type": "boolean" },
         "estimatedValueGbp": { "type": "number" },
         "createdAt": { "type": "string", "format": "date-time" }
